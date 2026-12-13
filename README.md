@@ -61,99 +61,99 @@ Re-eneables SS3's original frame around menu
 <img width="365" alt="2026-11-18 21_01_57-Simulation" src="https://github.com/user-attachments/assets/717f86df-ef6e-4911-ab80-553ff28afc40" />
 
 And many others:
-|Command||
-| :---         |     :---:      | 
-| `hud_bShowGeometryInfo`             | |
-| `prj_bUnlockAutoShotgunScope`       | |
-| `fxd_bShowDebug`                    | |
-| `md_bReportReadStats`               | |
-| `vis_bDebugReclassifiedRenderables` | |
-| `sim_bForceSubStepping`             | |
-| `sim_fSubStepSize`                  | |
-| `sim_fSyncRate`                     | |
-| `sim_fJogForward`                   | |
-| `prf_bRecordFPSData`                | |
-| `prf_fDataSavingFrequency`          | |
-| `hud_bShowCopyright`                | |
-| `prj_bDisableInGameMenu`            | |
-| `prj_bDisableConsole`               | |
-| `prj_bFreezeInfiniteViewBug`        | |
-| `prj_bFixInfiniteViewBug`           | |
-| `inp_bDebugTouchHUD`                | |
-| `prj_bDebugNotifications`           | |
-| `crm_fReportCachingTime`            | |
-| `crm_iPreviewTileBoxes`             | |
-| `shb_bShowOccludees`                | |
-| `shb_bFastSort`                     | |
-| `men_fNetricsaOverlayGain`          | |
-| `men_fNetricsaOverlaySpeed`         | |
-| `inp_fCutSceneHoldToSkipDuration`   | |
-| `inp_fFingerRadiusMM`               | |
-| `sim_fStepMin`                      | |
-| `sim_fStepMax`                      | |
-| `sim_fRealTimeFactor`               | |
-| `efx_bShowEV`                       | |
-| `plr_bPrintPlayerKillStats`         | |
-| `prj_dgmDecapitatorGripMode`        | |
-| `tex_bForbidLoading`                | |
-| `ren_bShowOccludees`                | |
-| `ren_iLogRenderQueue`               | |
-| `dbg_bShowReferences`               | |
-| `md_bLoadTypesWithExtraMembers`     | |
-| `md_iReportUnusedObjects`           | |
-| `res_bDebugResourceLoadingWaits`    | |
-| `fil_bPreferZips`                   | |
-| `men_bDemoRecording`                | |
-| `men_bMenuReflection`               | |
-| `men_bShowWidgetRectangles`         | |
-| `men_bShowGlowRectangles`           | |
-| `men_bAttractMode`                  | |
-| `men_fAttractDelay`                 | |
-| `men_bTestLobby`                    | |
-| `men_bTestLobbyClient`              | |
-| `men_bTestLobbyPlayers`             | |
-| `prj_iShowAllLevels`                | |
-| `prj_bTopShooter`                   | |
-| `ts_iAimingMode`                    | |
-| `ts_b8DirectionAiming`              | |
-| `ts_b8DirectionMoving`              | |
-| `men_fMenuHyperbolaAsymptoteA`      | |
-| `men_fMenuHyperbolaAsymptoteB`      | |
-| `men_fMenuWobbleOffsetAmplitudeY`   | |
-| `men_fMenuWobbleOffsetAmplitudeX`   | |
-| `men_fMenuReflectionPlane`          | |
-| `men_fMenuReflectionScale`          | |
-| `men_fMenuNormPos`                  | |
-| `men_fMenuScrollFrontOffset`        | |
-| `men_fMenuWobbleAngleFrequencyX`    | |
-| `cht_ctAddLives`                    | |
-| `men_fMenuHyperbolaNorthOpening`    | |
-| `prf_bShowProfiler`                 | |
-| `md_bPrecaching`                    | |
-| `fnt_fConsoleFontScale`             | |
-| `spwn_bEnableAutoDespawn`           | |
-| `cht_bUnlimitedTimeInPast`          | |
-| `plr_fSpeedOverride`                | |
-| `ren_bDebugRenderer`                | |
-| `shb_iDumpBuffer`                   | |
-| `shb_iBufferPreview`                | |
-| `shb_pixPreviewSize`                | |
-| `ren_bLogScreenshot`                | |
-| `ren_bDumpFastLights`               | |
-| `vis_iDumpScanBuffer`               | |
-| `vis_iDumpMirrorSpans`              | |
-| `men_fMenuScrollSpeedH`             | |
-| `men_fMenuScrollSpeedV`             | |
-| `men_fMenuScrollSpacingH`           | |
-| `men_fMenuScrollSpacingV`           | |
-| `men_fMenuScrollFadeout`            | |
-| `men_fMenuWobbleOffsetFrequencyX`   | |
-| `men_fMenuWobbleOffsetFrequencyY`   | |
-| `men_fMenuWobbleOffsetFrequencyZ`   | |
-| `men_fMenuWobbleAngleFrequencyY`    | |
-| `men_fMenuWobbleAngleFrequencyZ`    | |
-| `men_fMenuGradient`                 | |
-| `pro_bIsMatch`                      | |
+|Command|
+| :---         |   
+| `hud_bShowGeometryInfo`             |
+| `prj_bUnlockAutoShotgunScope`       |
+| `fxd_bShowDebug`                    |
+| `md_bReportReadStats`               |
+| `vis_bDebugReclassifiedRenderables` |
+| `sim_bForceSubStepping`             |
+| `sim_fSubStepSize`                  |
+| `sim_fSyncRate`                     |
+| `sim_fJogForward`                   |
+| `prf_bRecordFPSData`                |
+| `prf_fDataSavingFrequency`          |
+| `hud_bShowCopyright`                |
+| `prj_bDisableInGameMenu`            |
+| `prj_bDisableConsole`               |
+| `prj_bFreezeInfiniteViewBug`        |
+| `prj_bFixInfiniteViewBug`           |
+| `inp_bDebugTouchHUD`                |
+| `prj_bDebugNotifications`           |
+| `crm_fReportCachingTime`            |
+| `crm_iPreviewTileBoxes`             |
+| `shb_bShowOccludees`                |
+| `shb_bFastSort`                     |
+| `men_fNetricsaOverlayGain`          |
+| `men_fNetricsaOverlaySpeed`         |
+| `inp_fCutSceneHoldToSkipDuration`   |
+| `inp_fFingerRadiusMM`               |
+| `sim_fStepMin`                      |
+| `sim_fStepMax`                      |
+| `sim_fRealTimeFactor`               |
+| `efx_bShowEV`                       |
+| `plr_bPrintPlayerKillStats`         |
+| `prj_dgmDecapitatorGripMode`        |
+| `tex_bForbidLoading`                |
+| `ren_bShowOccludees`                |
+| `ren_iLogRenderQueue`               |
+| `dbg_bShowReferences`               |
+| `md_bLoadTypesWithExtraMembers`     |
+| `md_iReportUnusedObjects`           |
+| `res_bDebugResourceLoadingWaits`    |
+| `fil_bPreferZips`                   |
+| `men_bDemoRecording`                |
+| `men_bMenuReflection`               |
+| `men_bShowWidgetRectangles`         |
+| `men_bShowGlowRectangles`           |
+| `men_bAttractMode`                  |
+| `men_fAttractDelay`                 |
+| `men_bTestLobby`                    |
+| `men_bTestLobbyClient`              |
+| `men_bTestLobbyPlayers`             |
+| `prj_iShowAllLevels`                |
+| `prj_bTopShooter`                   |
+| `ts_iAimingMode`                    |
+| `ts_b8DirectionAiming`              |
+| `ts_b8DirectionMoving`              |
+| `men_fMenuHyperbolaAsymptoteA`      |
+| `men_fMenuHyperbolaAsymptoteB`      |
+| `men_fMenuWobbleOffsetAmplitudeY`   |
+| `men_fMenuWobbleOffsetAmplitudeX`   |
+| `men_fMenuReflectionPlane`          |
+| `men_fMenuReflectionScale`          |
+| `men_fMenuNormPos`                  |
+| `men_fMenuScrollFrontOffset`        |
+| `men_fMenuWobbleAngleFrequencyX`    |
+| `cht_ctAddLives`                    |
+| `men_fMenuHyperbolaNorthOpening`    |
+| `prf_bShowProfiler`                 |
+| `md_bPrecaching`                    |
+| `fnt_fConsoleFontScale`             |
+| `spwn_bEnableAutoDespawn`           |
+| `cht_bUnlimitedTimeInPast`          |
+| `plr_fSpeedOverride`                |
+| `ren_bDebugRenderer`                |
+| `shb_iDumpBuffer`                   |
+| `shb_iBufferPreview`                |
+| `shb_pixPreviewSize`                |
+| `ren_bLogScreenshot`                |
+| `ren_bDumpFastLights`               |
+| `vis_iDumpScanBuffer`               |
+| `vis_iDumpMirrorSpans`              |
+| `men_fMenuScrollSpeedH`             |
+| `men_fMenuScrollSpeedV`             |
+| `men_fMenuScrollSpacingH`           |
+| `men_fMenuScrollSpacingV`           |
+| `men_fMenuScrollFadeout`            |
+| `men_fMenuWobbleOffsetFrequencyX`   |
+| `men_fMenuWobbleOffsetFrequencyY`   |
+| `men_fMenuWobbleOffsetFrequencyZ`   |
+| `men_fMenuWobbleAngleFrequencyY`    |
+| `men_fMenuWobbleAngleFrequencyZ`    |
+| `men_fMenuGradient`                 |
+| `pro_bIsMatch`                      |
 
 ## Cellshading
 Adds new shader of "Cellshading" into the shader list when creating material, reusing code of Standard shader.
