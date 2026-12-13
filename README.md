@@ -4,9 +4,7 @@ A DLL hook for Serious Sam 2017's Unrestricted game and Serious Editor allowing 
 Tested in Singleplayer and Multiplayer on custom levels, compatible with save games, does not alter entity formats aside from 2 plugins mentioned at the very bottom of the list.
 
 # Compatibility
-works on update from 22.11.2026 (current ATM), plugins simply refuse to load on non-matching versions, loader and plugins only affect unrestricted exe and the editor, I will not provide support in altering non-moddable version of the game.
-
-Plugins do have support code for legacy build as well, but i will not longer provide patches or support for these versions.
+works on latest Serious Sam Fusion version and plugins are designed to search for byte patterns when patching, making them ataptable to updates unless their required code gets changed, in which case affected plugin simply refuse to load, loader and plugins only affect unrestricted exe and the editor, I will not provide support in altering non-moddable version of the game.
 
 # Installing / Uninstalling
 Download ASI-Loader.rar and any plugins you want/need and drop the contents into main Serious Sam Fusion folder.
