@@ -61,7 +61,8 @@ Re-eneables SS3's original frame around menu
 <img width="365" alt="2026-11-18 21_01_57-Simulation" src="https://github.com/user-attachments/assets/717f86df-ef6e-4911-ab80-553ff28afc40" />
 
 And many others:
-
+|Command||
+| :---         |     :---:      | 
 | `hud_bShowGeometryInfo`             | |
 | `prj_bUnlockAutoShotgunScope`       | |
 | `fxd_bShowDebug`                    | |
