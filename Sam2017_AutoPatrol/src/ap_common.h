@@ -11,12 +11,10 @@ typedef signed long long   i64;
 typedef __WCHAR_TYPE__     wchar_t;   /* 16-bit on Windows targets (matches L"...") */
 
 /* ------------------------------------------------------------------------- */
-/* the supported executables: editor and game, builds of 7 June 2019 and     */
-/* 19 November 2026                                                          */
+/* what the plugin uses in the program: found in the running program (by     */
+/* the patterns of sigs.h and the program's type descriptions), any build    */
 /* ------------------------------------------------------------------------- */
 typedef struct Target {
-    const wchar_t *exeName;
-    u32 timeDateStamp, sizeOfImage;
     u64 RegisterMetaData;   /* RegisterMetaData(const INDEX64 *stream)                     */
     u64 HandleToPtr;        /* void *HandleToPtr(ULONG h)                                  */
     u64 PtrToHandle;        /* ULONG  PtrToHandle(void *p)                                 */
@@ -32,12 +30,7 @@ typedef struct Target {
     u64 initCall;           /* call in CPuppetEntity::InitializeFromProperties (5 bytes)   */
     u64 baseInit;           /* ... its target (CEntity part: copies the name)              */
     u64 tacticCall;         /* call HandleToPtr(tactic->en_henTacticMarker) at tactic start */
-    u64 streamHash;         /* FNV-1a 64 of the original stream                            */
-    u8  staticInitBytes[21];
-    u8  proRegisterMetaData[16], proHandleToPtr[16], proPtrToHandle[16], proIsDerivedFrom[16],
-        proBaseInit[16];
-    /* layout of the original meta data stream (qword indices). The CPuppetProperties record is the same in
-       every build, but the stream also holds other classes (CPuppetEntity, ...) that grew in the 2026 build. */
+    /* layout of the original meta data stream (qword indices), as read in the running program */
     u32 streamQwords;       /* including the terminating -1                 */
     u32 idxFormat;          /* CPuppetProperties format (151)               */
     u32 idxNMembers;        /* number of members (48)                       */
@@ -45,8 +38,8 @@ typedef struct Target {
     u32 idxInsert;          /* after the last member record (ep_fActiveRangeOverride): functions count */
 } Target;
 
-/* the longest original stream of all supported builds (0x463e in 2019, 0x469e in 2026) */
-#define STREAM_QWORDS_MAX 0x4700
+/* the longest original stream it takes (0x463e qwords in 2019, 0x469e in 2026) */
+#define STREAM_QWORDS_MAX 0x8000
 #define OLD_FORMAT      151
 #define NEW_FORMAT      152
 #define OLD_NMEMBERS    48

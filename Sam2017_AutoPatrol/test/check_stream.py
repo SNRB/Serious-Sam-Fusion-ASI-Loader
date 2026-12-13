@@ -7,11 +7,15 @@ sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 import meta
 from pe import PE
 
-STREAM = {'ed': 0x1420e3150, 'gm': 0x1412f92a0, 'ed26': 0x142145bd0, 'gm26': 0x14128e8e0}
-NQS = {'ed': 0x463e + 12, 'gm': 0x463e + 12, 'ed26': 0x469e + 12, 'gm26': 0x469e + 12}
+STREAM = {'ed': 0x1420e3150, 'gm': 0x1412f92a0, 'ed26': 0x142145bd0, 'gm26': 0x14128e8e0,
+          'ed26b': 0x142146bb0, 'gm26b': 0x14128fd80}
+NQS = {'ed': 0x463e + 12, 'gm': 0x463e + 12, 'ed26': 0x469e + 12, 'gm26': 0x469e + 12,
+       'ed26b': 0x469e + 12, 'gm26b': 0x469e + 12}
 EXE = {'ed': 'Sam2017_SeriousEditor.exe', 'gm': 'Sam2017_Unrestricted.exe',
-       'ed26': 'Sam2017_SeriousEditor.exe', 'gm26': 'Sam2017_Unrestricted.exe'}
-BIN = {'ed': 'SAM2017_BIN', 'gm': 'SAM2017_BIN', 'ed26': 'SAM2017_BIN_2026', 'gm26': 'SAM2017_BIN_2026'}
+       'ed26': 'Sam2017_SeriousEditor.exe', 'gm26': 'Sam2017_Unrestricted.exe',
+       'ed26b': 'Sam2017_SeriousEditor.exe', 'gm26b': 'Sam2017_Unrestricted.exe'}
+BIN = {'ed': 'SAM2017_BIN', 'gm': 'SAM2017_BIN', 'ed26': 'SAM2017_BIN_2026', 'gm26': 'SAM2017_BIN_2026',
+       'ed26b': 'SAM2017_BIN_2026B', 'gm26b': 'SAM2017_BIN_2026B'}
 
 
 def load(path):

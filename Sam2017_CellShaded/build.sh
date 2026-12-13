@@ -1,23 +1,18 @@
 #!/bin/sh
-# Builds Sam2017_CellShaded.asi.
+# Builds Sam2017_CellShaded.asi: the shared plugin runtime src/asi_plugin.c with this feature's package
+# src/pkg_CellShaded.h embedded.
 #
-# Needs: clang + lld-link + llvm-dlltool (LLVM 18), objdump (binutils), Python 3, and the ORIGINAL executables of both
-# supported builds: the two of 7 June 2019 in exe/ next to this script (or SAM2017_EDITOR_EXE / SAM2017_GAME_EXE set to
-# their paths) and the two of 19 November 2026 in exe/2026/ (or SAM2017_EDITOR_EXE_2026 / SAM2017_GAME_EXE_2026).
-# The feature is src/cs.c + src/CellShadedShader.psh; tools/ holds the package-build helpers, cfg/ the addresses
-# in the executables.
+# The package is made by tools/gen_pkg.py (python3 tools/gen_pkg.py CellShaded) from the feature (src/cs.c +
+# src/CellShadedShader.psh), cfg/ (the program addresses of the six known builds) and the six exes: one image for
+# the editor and one for the game, whose references into the program are found in the running program (see
+# tools/gen_pkg.py). Building the plugin needs only clang + lld-link + llvm-dlltool (LLVM 18).
 set -e
 cd "$(dirname "$0")"
 B=out; mkdir -p "$B"
-
-# 1) build this feature's package  ->  out/pkg_CellShaded.h
-python3 build_pkg.py "$B" CellShaded
-
-# 2) compile the shared runtime with that package embedded
 CF="--target=x86_64-pc-windows-msvc -O2 -fno-builtin -ffreestanding -fno-stack-protector -mno-stack-arg-probe -fasynchronous-unwind-tables -Wall -Wextra -Wno-unused-function -Werror"
 LF="/nodefaultlib /machine:x64 /subsystem:windows /entry:DllMain /dll /opt:ref /opt:icf /guard:no /Brepro /dynamicbase /nxcompat /highentropyva"
 llvm-dlltool -m i386:x86-64 -d src/kernel32.def -l "$B/kernel32.lib"
-clang $CF -I"$B" -DPKG_HEADER='"pkg_CellShaded.h"' -c src/asi_plugin.c -o "$B/plugin.obj"
+clang $CF -Isrc -DPKG_HEADER='"pkg_CellShaded.h"' -c src/asi_plugin.c -o "$B/plugin.obj"
 lld-link $LF /out:"$B/Sam2017_CellShaded.asi" "$B/plugin.obj" "$B/kernel32.lib"
 rm -f "$B"/*.lib "$B"/*.exp "$B"/*.obj
 ls -la "$B/Sam2017_CellShaded.asi"

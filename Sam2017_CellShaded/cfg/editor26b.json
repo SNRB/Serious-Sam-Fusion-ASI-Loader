@@ -1,0 +1,296 @@
+{
+ "symbols": {
+  "eng_PtrArray_SetAllocation": "0x1405d04b0",
+  "eng_RegisterShadersTail": "0x14046b280",
+  "eng_StandardShaderArgs_Fn800": "0x14153f930",
+  "eng_StandardShaderArgs_Construct": "0x140481f50",
+  "eng_StandardShaderArgs_Destruct": "0x1404828d0",
+  "eng_StandardShaderArgs_CopyFrom": "0x140482c50",
+  "eng_StandardShaderArgs_Validate": "0x140483620",
+  "eng_StandardShaderArgs_Fn80": "0x1404875c0",
+  "eng_StandardShaderArgs_Fn1000000": "0x14047ff00",
+  "eng_Shader_ReleasePrograms": "0x1404a25f0",
+  "eng_LoadTextFile": "0x1404a3e00",
+  "eng_Entity_ReportWarning": "0x1404b6090",
+  "eng_Entity_GetProperties": "0x1404b60f0",
+  "eng_Props_Update": "0x1404b9b90",
+  "eng_Prim_AddArrow": "0x1404bfa80",
+  "eng_StandardShader_Construct": "0x1404e3e30",
+  "eng_HasLights": "0x1405179f0",
+  "eng_ShaderArgsCache_Construct": "0x140536270",
+  "eng_ShaderArgVal_Construct": "0x140536340",
+  "eng_ShaderArgsCache_Destruct": "0x140536400",
+  "eng_ShaderArgVal_Destruct": "0x140536470",
+  "eng_Shader_CompileProgram": "0x1405573e0",
+  "eng_Shader_GetDefines": "0x1405f2500",
+  "eng_meta_Destruct": "0x140e48870",
+  "eng_meta_DeleteObject": "0x1416ee260",
+  "eng_MetaPointer_Set": "0x140b2f540",
+  "eng_Warning": "0x140b1fed0",
+  "eng_meta_NewArray": "0x140b21320",
+  "eng_meta_NewObject": "0x140b213e0",
+  "eng_Free": "0x140b21750",
+  "eng_meta_ArrayCount": "0x140b21c90",
+  "eng_meta_ReleaseObject": "0x140b21ec0",
+  "eng_CString_Assign": "0x140b26380",
+  "eng_CString_SetChars": "0x140b26460",
+  "eng_CString_Free": "0x140b26320",
+  "eng_Name_Set": "0x140b2b020",
+  "eng_HandleToPointer": "0x140b2c370",
+  "eng_PointerToHandle": "0x140b2c710",
+  "eng_meta_register": "0x140b2e8d0",
+  "eng_meta_FindType": "0x140b2ea40",
+  "eng_meta_IsDerivedFrom": "0x140b30570",
+  "eng_meta_New": "0x140b30680",
+  "eng_ErrorScope_Begin": "0x140b43cb0",
+  "eng_ErrorScope_End": "0x140b43cc0",
+  "eng_RegisterShader": "0x140b467b0",
+  "eng_RegisterEmbeddedFile": "0x140b66ce0",
+  "eng_PathMarkerEntity_Construct": "0x140d514d0",
+  "eng_PathMarkerProps_Construct": "0x140eeacb0",
+  "eng_PathMarkerEntity_Destroy": "0x140eeacf0",
+  "eng_PathMarkerProps_Destroy": "0x140eeada0",
+  "eng_PathMarkerEntity_ApplyProps": "0x140eeb7a0",
+  "eng_PathMarkerProps_Unlink": "0x140eeb800",
+  "eng_PathMarkerEntity_Link": "0x140eeb890",
+  "eng_PathWalker_Turn": "0x141037ce0",
+  "eng_PathWalker_Next": "0x141037df0",
+  "eng_HandleArray_SetAllocation": "0x14166d9c0",
+  "eng_meta_DynamicPointer": "0x141110f50",
+  "eng_atexit": "0x141afb948",
+  "eng_DeleteSized": "0x141afb69c",
+  "eng_vtblShaderArgValFLOAT": "0x141c0d9b8",
+  "eng_vtblShaderArgValCOLOR": "0x141c0da28",
+  "eng_idNoUVMap": "0x141f18d80",
+  "eng_gbFlipPrimitive": "0x142903fc4",
+  "eng_bPrecompileShaders": "0x142904150",
+  "eng_iParallaxMapping": "0x14292af00",
+  "eng_iRandomMul": "0x1429dc780",
+  "eng_iRandomShift": "0x1429dc784",
+  "eng_pShaderManager": "0x142ad5a30",
+  "eng_ptShaderType": "0x142ae0a68",
+  "eng_astrLightPermutation": "0x142b11790",
+  "eng_ecShaders": "0x14323fa58",
+  "eng_ptPathMarkerEntityType": "0x1432d8158"
+ },
+ "vtable_patches": [
+  {
+   "at": "0x1421105e0",
+   "expect": "0x140eeb890",
+   "to": "MPM_PathMarkerEntity_Link",
+   "what": "CPathMarkerEntity vtbl[36] link: keep a MultiPath previous marker"
+  },
+  {
+   "at": "0x142186a90",
+   "expect": "0x140eeb890",
+   "to": "MPM_PathMarkerEntity_Link",
+   "what": "CPathMarkerEntity vtbl[36] link: keep a MultiPath previous marker"
+  },
+  {
+   "at": "0x1421a8a80",
+   "expect": "0x140eeb890",
+   "to": "MPM_PathMarkerEntity_Link",
+   "what": "CPathMarkerEntity vtbl[36] link: keep a MultiPath previous marker"
+  },
+  {
+   "at": "0x142352480",
+   "expect": "0x140eeb890",
+   "to": "MPM_PathMarkerEntity_Link",
+   "what": "CPathMarkerEntity vtbl[36] link: keep a MultiPath previous marker"
+  },
+  {
+   "at": "0x1421106f8",
+   "expect": "0x140eeb9b0",
+   "to": "MPM_Entity_RenderPrimitive",
+   "what": "CPathMarkerEntity vtbl[71] editor primitive: arrows to all next markers"
+  },
+  {
+   "at": "0x1421861f0",
+   "expect": "0x140eeb9b0",
+   "to": "MPM_Entity_RenderPrimitive",
+   "what": "CPathMarkerEntity vtbl[71] editor primitive: arrows to all next markers"
+  },
+  {
+   "at": "0x142186ba8",
+   "expect": "0x140eeb9b0",
+   "to": "MPM_Entity_RenderPrimitive",
+   "what": "CPathMarkerEntity vtbl[71] editor primitive: arrows to all next markers"
+  },
+  {
+   "at": "0x1421a34d0",
+   "expect": "0x140eeb9b0",
+   "to": "MPM_Entity_RenderPrimitive",
+   "what": "CPathMarkerEntity vtbl[71] editor primitive: arrows to all next markers"
+  },
+  {
+   "at": "0x1421a8b98",
+   "expect": "0x140eeb9b0",
+   "to": "MPM_Entity_RenderPrimitive",
+   "what": "CPathMarkerEntity vtbl[71] editor primitive: arrows to all next markers"
+  },
+  {
+   "at": "0x1421109e0",
+   "expect": "0x140eeb5b0",
+   "to": "MPM_Entity_GetPathMarkers",
+   "what": "CPathMarkerEntity vtbl[164] markers of the path (with branches)"
+  },
+  {
+   "at": "0x1421864d8",
+   "expect": "0x140eeb5b0",
+   "to": "MPM_Entity_GetPathMarkers",
+   "what": "CPathMarkerEntity vtbl[164] markers of the path (with branches)"
+  },
+  {
+   "at": "0x142186e90",
+   "expect": "0x140eeb5b0",
+   "to": "MPM_Entity_GetPathMarkers",
+   "what": "CPathMarkerEntity vtbl[164] markers of the path (with branches)"
+  },
+  {
+   "at": "0x1421a37b8",
+   "expect": "0x140eeb5b0",
+   "to": "MPM_Entity_GetPathMarkers",
+   "what": "CPathMarkerEntity vtbl[164] markers of the path (with branches)"
+  },
+  {
+   "at": "0x1421a8e80",
+   "expect": "0x140eeb5b0",
+   "to": "MPM_Entity_GetPathMarkers",
+   "what": "CPathMarkerEntity vtbl[164] markers of the path (with branches)"
+  },
+  {
+   "at": "0x142352880",
+   "expect": "0x140eeb5b0",
+   "to": "MPM_Entity_GetPathMarkers",
+   "what": "CPathMarkerEntity vtbl[164] markers of the path (with branches)"
+  },
+  {
+   "at": "0x142201900",
+   "expect": "0x141037df0",
+   "to": "MPM_PathWalker_Next",
+   "what": "path walker vtbl[23]: random next marker at a MultiPath marker"
+  },
+  {
+   "at": "0x142201908",
+   "expect": "0x141037ce0",
+   "to": "MPM_PathWalker_Turn",
+   "what": "path walker vtbl[24]: random next marker at a MultiPath marker"
+  },
+  {
+   "at": "0x1421103e0",
+   "expect": "0x140eeb800",
+   "to": "MPM_Props_Unlink",
+   "what": "CPathMarkerProperties vtbl[15] deleted marker: relink its previous marker"
+  },
+  {
+   "at": "0x142185ed8",
+   "expect": "0x140eeb800",
+   "to": "MPM_Props_Unlink",
+   "what": "CPathMarkerProperties vtbl[15] deleted marker: relink its previous marker"
+  },
+  {
+   "at": "0x142186890",
+   "expect": "0x140eeb800",
+   "to": "MPM_Props_Unlink",
+   "what": "CPathMarkerProperties vtbl[15] deleted marker: relink its previous marker"
+  },
+  {
+   "at": "0x1421a31b8",
+   "expect": "0x140eeb800",
+   "to": "MPM_Props_Unlink",
+   "what": "CPathMarkerProperties vtbl[15] deleted marker: relink its previous marker"
+  },
+  {
+   "at": "0x1421a8880",
+   "expect": "0x140eeb800",
+   "to": "MPM_Props_Unlink",
+   "what": "CPathMarkerProperties vtbl[15] deleted marker: relink its previous marker"
+  },
+  {
+   "at": "0x142352280",
+   "expect": "0x140eeb800",
+   "to": "MPM_Props_Unlink",
+   "what": "CPathMarkerProperties vtbl[15] deleted marker: relink its previous marker"
+  }
+ ],
+ "call_patches": [
+  {
+   "at": "0x140f7d7e6",
+   "expect": "0x140eeb890",
+   "opcode": "0xe9",
+   "to": "MPM_PathMarkerEntity_Link",
+   "what": "CPathMarkerEntity vtbl[36] link: keep a MultiPath previous marker"
+  },
+  {
+   "at": "0x140f9d012",
+   "expect": "0x140eeb890",
+   "opcode": "0xe9",
+   "to": "MPM_PathMarkerEntity_Link",
+   "what": "CPathMarkerEntity vtbl[36] link: keep a MultiPath previous marker"
+  },
+  {
+   "at": "0x1412522e7",
+   "expect": "0x140eeb9b0",
+   "opcode": "0xe8",
+   "to": "MPM_Entity_RenderPrimitive",
+   "what": "CPathMarkerEntity vtbl[71] editor primitive: arrows to all next markers"
+  },
+  {
+   "at": "0x14046bd63",
+   "expect": "0x14046b280",
+   "opcode": "0xe9",
+   "to": "CS_Register",
+   "what": "end of the shader registration (tail call): register the CellShaded shader too"
+  }
+ ],
+ "sinit_hooks": [
+  {
+   "at": "0x140eec7f7",
+   "to": "MPM_RegisterMeta",
+   "what": "path marker metadata registration (CPathMarkerProperties / CPathMarkerEntity)"
+  }
+ ],
+ "vtable_fills": [
+  {
+   "sym": "g_csArgsVtbl",
+   "base": "0x141cc85f8",
+   "n": 13
+  },
+  {
+   "sym": "g_csShaderVtbl",
+   "base": "0x141cc8660",
+   "n": 30
+  }
+ ],
+ "data_patches": [],
+ "clones": [
+  {
+   "sym": "CS_StandardRender",
+   "what": "CStandardShader vtbl[20] render, copied for CCellShadedShader",
+   "start": "0x1404844a0",
+   "size": "0x28c1",
+   "redirect": {
+    "0x1405179f0": "CS_CopyHook_HasLights",
+    "0x140487170": "CS_GetProgram",
+    "0x141c16c10": "g_csName",
+    "0x142aca1c0": "CS_aPrograms"
+   },
+   "replace": [
+    [
+     "0x14048690a",
+     "41b916000000",
+     "41b919000000"
+    ],
+    [
+     "0x140486b25",
+     "41b916000000",
+     "41b919000000"
+    ]
+   ]
+  }
+ ],
+ "base_props_vtbl": "0x142110368",
+ "props_vtbl_entries": 43,
+ "base_entity_vtbl": "0x1421104c0",
+ "entity_vtbl_entries": 165
+}

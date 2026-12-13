@@ -133,9 +133,10 @@ static void StartTactic(Obj *pup, Obj *tactic)
 
 static Target g_fakeT;
 
-/* the real address tables (for the stream layout of each executable) */
-static const Target g_targets[] = {
-#include "../src/targets.inc"
+/* the stream layout of each known build, as the plugin finds it through the type descriptions (tools/gen_sigs.py) */
+typedef struct { const char *build; u32 streamQwords, idxFormat, idxNMembers, idxBoolRec, idxInsert; } Layout;
+static const Layout g_targets[] = {
+#include "layouts.inc"
 };
 #define N_TARGETS ((int)(sizeof g_targets / sizeof g_targets[0]))
 
@@ -345,11 +346,11 @@ int main(int argc, char **argv)
     }
 
     /* --- 8. meta data stream --------------------------------------------- */
-    /* test_ap <original stream> <new stream> <index of the executable in targets.inc> */
+    /* test_ap <original stream> <new stream> <index of the build in layouts.inc> */
     if (argc >= 4) {
         int ti = atoi(argv[3]);
         if (ti < 0 || ti >= N_TARGETS) { printf("bad target index %s\n", argv[3]); return 2; }
-        const Target *R = &g_targets[ti];
+        const Layout *R = &g_targets[ti];
         g_fakeT.streamQwords = R->streamQwords; g_fakeT.idxFormat = R->idxFormat; g_fakeT.idxNMembers = R->idxNMembers;
         g_fakeT.idxBoolRec = R->idxBoolRec; g_fakeT.idxInsert = R->idxInsert;
         static u64 src[STREAM_QWORDS_MAX];

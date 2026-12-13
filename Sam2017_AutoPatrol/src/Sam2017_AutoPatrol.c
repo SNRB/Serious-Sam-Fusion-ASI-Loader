@@ -3,9 +3,11 @@
  * ---------------------------------------------------------------------------
  * Adds an "Auto patrol" check box to every character entity (all properties
  * derived from CPuppetProperties: Legged character, Aircraft, Turret,
- * Hovercraft, Rolling ball, Spaceship, ...) of Serious Sam Fusion 2017,
- * builds of 7 June 2019 and 19 November 2026:
+ * Hovercraft, Rolling ball, Spaceship, ...) of Serious Sam Fusion 2017:
  *     Sam2017_SeriousEditor.exe  and  Sam2017_Unrestricted.exe
+ * (any build whose code and type descriptions are the same where it works as
+ * in the builds of 7 June 2019, 19 November 2026 and 27 November 2026: it finds
+ * what it uses in the running program - see "Finding its places" below).
  *
  * Off by default. When checked, and the character has a Tactic (its own, or
  * the "Tactics holder" of the spawner that spawned it), then every time it
@@ -18,7 +20,9 @@
  *
  * How it works (all in memory, the .exe files are not modified):
  *   1. The type description (meta data stream) that contains CPuppetProperties
- *      is copied and registered instead of the original, with a new member
+ *      is copied and registered instead of the original (only the call of its
+ *      registration goes to the plugin: the original stays where it is, so the
+ *      other plugins of the set still read it), with a new member
  *      BOOL ep_bAutoPatrol ("Auto patrol", member ID 152) at offset 0x184
  *      (4 bytes of padding at the end of the 0x188-byte object, also padding
  *      in all 34 derived classes), added after the last member ("Active range
@@ -36,6 +40,17 @@
  *      starting its own (default) tactic, the nearest marker is written to
  *      the character's en_henTacticMarker and "no marker on the tactic" is
  *      returned, so the engine continues with that marker.
+ *
+ * Finding its places (no build is known by number, nothing is at a fixed
+ * address): the functions it calls and the three places it changes are found
+ * by patterns of the code around them (sigs.h, made by tools/gen_sigs.py from
+ * the six known builds), and the functions that hold them must be the same
+ * code as there (their hashes, with the addresses that differ between builds
+ * left out). The CPuppetProperties class, its stream and the static
+ * initializer that registers it, its members and the classes derived from it,
+ * the members it reads and the marker classes are read from the program's own
+ * type descriptions, and checked to be as it expects. If anything is missing
+ * or different, it changes nothing and says so in one message box.
  *
  * Needs an ASI loader that loads plugins when the program starts, before the
  * engine registers its types (the msimg32.dll loader of the Sam2017 mods).
@@ -101,9 +116,11 @@ int memcmp(const void *a, const void *b, u64 n)
 }
 int _fltused = 0;
 
-static const Target g_targets[] = {
-#include "targets.inc"
-};
+#define SIG_MAX_PATTERNS 16
+#define SIG_MAX_BYTES 512
+#include "sam2017_sig.h"
+#include "sam2017_meta.h"
+#include "sigs.h"
 
 /* ------------------------------------------------------------------------- */
 /* small helpers                                                             */
@@ -141,17 +158,6 @@ static void wcatdec(wchar_t *d, u32 cap, u64 v)
     b[i] = 0;
     do { b[--i] = (wchar_t)(L'0' + v % 10); v /= 10; } while (v);
     wcat(d, cap, b + i);
-}
-
-static int wieq(const wchar_t *a, const wchar_t *b)
-{
-    for (;; a++, b++) {
-        wchar_t x = *a, y = *b;
-        if (x >= L'A' && x <= L'Z') x += 32;
-        if (y >= L'A' && y <= L'Z') y += 32;
-        if (x != y) return 0;
-        if (!x) return 1;
-    }
 }
 
 /* ------------------------------------------------------------------------- */
@@ -213,13 +219,6 @@ static void Message(const wchar_t *text)
 /* ------------------------------------------------------------------------- */
 /* patching                                                                  */
 /* ------------------------------------------------------------------------- */
-static u64 Fnv1a64(const u8 *p, u64 n)
-{
-    u64 h = 0xcbf29ce484222325ULL;
-    while (n--) { h ^= *p++; h *= 0x100000001b3ULL; }
-    return h;
-}
-
 static int Patch(u64 addr, const void *bytes, u32 n)
 {
     u32 old;
@@ -300,6 +299,51 @@ static const u8 kTacBefore[10] = {0x48, 0x8B, 0x07, 0x8B, 0x88, 0xB4, 0x03, 0x00
 static const u8 kTacMid[3]     = {0x8B, 0x48, 0x74};                      /* mov ecx,[rax+0x74]       */
 static const u8 kTacAfter[7]   = {0x48, 0x85, 0xC0, 0x48, 0x8B, 0x07, 0x74}; /* test rax,rax; mov rax,[rdi]; je */
 
+static void Incompatible(const wchar_t *what, const char *detail)
+{
+    static wchar_t m[512];
+    m[0] = 0;
+    wcat(m, 512, L"this version of the program is not compatible with it: ");
+    wcat(m, 512, what);
+    if (detail) {
+        u32 n = wlen(m);
+        wcat(m, 512, L" (");
+        n = wlen(m);
+        while (*detail && n + 2 < 512) m[n++] = (wchar_t)*detail++;
+        m[n] = 0;
+        wcat(m, 512, L")");
+    }
+    wcat(m, 512, L". The program may have been updated; the plugin needs an update for it");
+    FailMsg(m, 0);
+}
+
+/* the members it reads, by name: they must be where its code expects them */
+typedef struct { const char *cls, *mem; u32 off; } MemberAt;
+static const MemberAt kMembers[] = {
+    { "CPuppetEntity", "en_henDefaultTacticEntity", OFS_DEF_TACTIC },
+    { "CPuppetEntity", "en_henCurrentTacticEntity", OFS_CUR_TACTIC },
+    { "CPuppetEntity", "en_henTacticMarker", OFS_TACTIC_MARKER },
+    { "CPuppetEntity", "en_henIntroMarker", OFS_INTRO_MARKER },
+    { "CPuppetEntity", "en_henOutroMarker", OFS_OUTRO_MARKER },
+    { "CPathMarkerEntity", "en_henNextMarker", OFS_NEXT_MARKER },
+    { "CPathMarkerEntity", "en_henPrevMarker", OFS_PREV_MARKER },
+    { "CWorld", "wo_cenEntities", OFS_WORLD_ENTITIES },
+};
+
+/* a class derived from CPuppetProperties must leave MEMBER_OFFSET (4 bytes) free: no member there */
+static int g_overlap;
+static void CheckDerived(const MetaQ *c, void *ctx)
+{
+    (void)ctx;
+    u32 n = meta_class_members(c);
+    const MetaQ *m = meta_member_first(c);
+    if (meta_class_size(c) < MEMBER_OFFSET + 4) g_overlap = 1;
+    for (u32 i = 0; i < n; i++, m = meta_member_next(m)) {
+        u32 o = meta_member_offset(m);
+        if (o >= MEMBER_OFFSET - 7 && o < MEMBER_OFFSET + 4) g_overlap = 1;   /* (an 8-byte member at 0x180 ends there) */
+    }
+}
+
 static void Apply(void)
 {
     u8 *exe = (u8 *)GetModuleHandleW(0);
@@ -310,57 +354,92 @@ static void Apply(void)
     wchar_t exePath[520];
     exePath[0] = 0;
     GetModuleFileNameW(0, exePath, 520);
-    const wchar_t *exeName = exePath;
-    for (const wchar_t *p = exePath; *p; p++)
-        if (*p == L'\\' || *p == L'/') exeName = p + 1;
 
     Log(L"Sam2017 mods - Auto patrol for characters\n");
     Log(L"program: "); Log(exePath);
     LogHex(L"\nTimeDateStamp ", ts); LogHex(L", SizeOfImage ", soi);
     LogHex(L", base ", (u64)exe); Log(L"\n");
 
-    const Target *T = 0;
-    for (u32 i = 0; i < sizeof(g_targets) / sizeof(g_targets[0]); i++)
-        if (g_targets[i].timeDateStamp == ts && g_targets[i].sizeOfImage == soi) T = &g_targets[i];
-    if (!T) {
-        for (u32 i = 0; i < sizeof(g_targets) / sizeof(g_targets[0]); i++) {
-            if (wieq(exeName, g_targets[i].exeName)) {
-                static wchar_t m[1024];
-                m[0] = 0;
-                wcat(m, 1024, exeName);
-                wcat(m, 1024, L" is not one of the original executables (builds of 7 June 2019 and "
-                              L"19 November 2026) that ");
-                wcat(m, 1024, g_plugName);
-                wcat(m, 1024, L" was made for. If it is a patched exe, restore the original one "
-                              L"(Steam: Properties > Installed Files > Verify integrity of game files).\n\n"
-                              L"The program continues without this mod.");
-                Log(L"NOT APPLIED: unknown build of a supported program\n");
-                Message(m);
-                return;
-            }
-        }
-        Log(L"nothing to do: not a program this plugin knows\n");
+    /* only the editor and the game */
+    if (sig_program() == SIG_PROGRAM_OTHER) {
+        Log(L"nothing to do: not Sam2017_SeriousEditor.exe or Sam2017_Unrestricted.exe\n");
         return;
     }
-    if ((u64)exe != 0x140000000ULL) { FailMsg(L"unexpected image base", (u64)exe); return; }
+    /* another copy of this plugin did it already in this process */
+    wchar_t var[64], tmp[4];
+    var[0] = 0;
+    wcat(var, 64, L"SAM2017_AP_APPLIED_");
+    wcatdec(var, 64, GetCurrentProcessId());
+    if (GetEnvironmentVariableW(var, tmp, 4)) {
+        Log(L"already applied by another copy of this plugin, skipped\n");
+        return;
+    }
 
-    /* --- checks -------------------------------------------------------- */
-    const u8 *si = (const u8 *)T->staticInit;
-    if (memcmp(si, T->staticInitBytes, 21) != 0) {
-        /* our own patch (mov rcx,imm64 / mov rax,imm64 / jmp rax): another copy of this plugin */
-        if (si[0] == 0x48 && si[1] == 0xB9 && si[10] == 0x48 && si[11] == 0xB8 && si[20] == 0xFF &&
-            si[21] == 0xE0 && *(const u64 *)(si + 12) == T->RegisterMetaData) {
-            Log(L"already applied by another copy of this plugin, skipped\n");
+    /* --- its places ------------------------------------------------------- */
+    static Target T;
+    u64 v[SYM_COUNT];
+    if (!sig_image_init(exe) || !sig_scan(g_sigPatterns, SIG_NUM_PATTERNS, g_sigSymbols, SYM_COUNT)) {
+        FailMsg(L"its code could not be read", (u64)exe);
+        return;
+    }
+    for (u32 i = 0; i < SYM_COUNT; i++) {
+        unsigned long long x = 0;
+        unsigned int n = 0;
+        if (!sig_value(g_sigPatterns, &g_sigSymbols[i], &x, &n)) {
+            Incompatible(n ? L"a place it uses was found more than once" : L"a place it uses was not found",
+                         g_sigSymbols[i].name);
             return;
         }
-        FailMsg(L"the program code it relies on is different from what it expects. "
-                L"Another mod may have changed it", T->staticInit);
+        v[i] = (u64)x;
+    }
+    T.RegisterMetaData = v[SYM_RegisterMetaData];
+    T.HandleToPtr = v[SYM_HandleToPtr];
+    T.PtrToHandle = v[SYM_PtrToHandle];
+    T.IsDerivedFrom = v[SYM_IsDerivedFrom];
+    T.baseInit = v[SYM_BaseInit];
+    T.propsCtorTail = v[SYM_PropsCtorTail];
+    T.initCall = v[SYM_InitCall];
+    T.tacticCall = v[SYM_TacticCall];
+
+    /* the type descriptions: CPuppetProperties, its stream and the static initializer that registers it */
+    if (!meta_init((const unsigned char *)T.RegisterMetaData)) {
+        Incompatible(L"its type descriptions were not found", 0);
         return;
     }
-    for (u32 i = 21; i < 24; i++)
-        if (si[i] != 0xCC) { FailMsg(L"unexpected program code", T->staticInit + i); return; }
+    const MetaQ *cls = meta_class("CPuppetProperties"), *st, *en;
+    const unsigned char *site;
+    if (!cls || !meta_stream_of(cls, &st, &en, &site)) { Incompatible(L"a type description it uses was not found", "CPuppetProperties"); return; }
+    T.stream = (u64)st;
+    T.staticInit = (u64)site - 11;
+    T.streamQwords = (u32)(en - st) + 1;
+    T.idxFormat = (u32)(cls - st) + 4;
+    T.idxNMembers = (u32)(cls - st) + 12;
+    T.idxInsert = (u32)(meta_class_tail(cls) - st);
+    const MetaQ *boolRec = meta_member(cls, "ep_bIsMultiSpawnerTemplate");
+    T.idxBoolRec = boolRec ? (u32)(boolRec - st) : 0;
+    static const char *const kMarkers[7] = { "CPuppetProperties", "CPathMarkerEntity", "CSS1EnemyMarkerEntity", "CCoverMarkerEntity",
+                                             "CSS1PyramidSpaceShipMarkerEntity", "CSS1SummonerMarkerEntity", "CSS1UghZanMarkerEntity" };
+    u64 *const dts[7] = { &T.dtPuppetProps, &T.dtMarker, &T.dtEnemyMarker, &T.dtCoverMarker, &T.dtBoss1, &T.dtBoss2, &T.dtBoss3 };
+    for (u32 i = 0; i < 7; i++) {
+        const MetaQ *c = meta_class(kMarkers[i]);
+        *dts[i] = c ? meta_class_global(c) : 0;
+        if (!*dts[i] || !sig_in_image((const void *)*dts[i])) { Incompatible(L"a type description it uses was not found", kMarkers[i]); return; }
+    }
+    LogHex(L"  stream ", T.stream); Log(L" ("); wcatdec(g_log, 8192, T.streamQwords); Log(L" qwords, format at ");
+    wcatdec(g_log, 8192, T.idxFormat); Log(L", BOOL record at "); wcatdec(g_log, 8192, T.idxBoolRec);
+    Log(L", insert at "); wcatdec(g_log, 8192, T.idxInsert); LogHex(L"), static initializer ", T.staticInit); Log(L"\n");
 
-    if (*(u64 *)T->dtPuppetProps != 0) {
+    /* --- checks: nothing is changed unless all of them hold --------------- */
+    /* the static initializer: lea rcx,[stream] ; call RegisterMetaData, as a function of its own */
+    const u8 *si = (const u8 *)T.staticInit;
+    if (si[0] != 0x48 || si[1] != 0x83 || si[2] != 0xec || si[3] != 0x28 || si[4] != 0x48 || si[5] != 0x8d || si[6] != 0x0d ||
+        si[11] != 0xe8 || si[16] != 0x48 || si[17] != 0x83 || si[18] != 0xc4 || si[19] != 0x28 || si[20] != 0xc3 ||
+        CallTarget(T.staticInit + 11) != T.RegisterMetaData) {
+        FailMsg(L"the program code it changes (the registration of the character types) is different from what it "
+                L"expects. Another mod may have changed it", T.staticInit);
+        return;
+    }
+    if (*(u64 *)T.dtPuppetProps != 0) {
         static wchar_t m[1024];
         m[0] = 0;
         wcat(m, 1024, g_plugName);
@@ -372,57 +451,78 @@ static void Apply(void)
         Message(m);
         return;
     }
-
-    if (T->streamQwords > STREAM_QWORDS_MAX || T->idxInsert >= T->streamQwords ||
-        Fnv1a64((const u8 *)T->stream, (u64)T->streamQwords * 8) != T->streamHash) {
-        FailMsg(L"the character meta data is different from what it expects", T->stream);
+    /* the CPuppetProperties type: format, members, the BOOL record it copies, the free 4 bytes at MEMBER_OFFSET */
+    const u64 *src = (const u64 *)T.stream;
+    const MetaQ *lastMem = 0;
+    {
+        u32 n = meta_class_members(cls);
+        const MetaQ *m = meta_member_first(cls);
+        for (u32 i = 0; i < n; i++, m = meta_member_next(m)) {
+            u32 o = meta_member_offset(m);
+            if (meta_member_id(m) == NEW_MEMBER_ID || meta_name_is(m[4], "ep_bAutoPatrol") ||
+                (o >= MEMBER_OFFSET - 7 && o < MEMBER_OFFSET + 4 && !meta_name_is(m[4], "ep_fActiveRangeOverride"))) {
+                Incompatible(L"the character properties are laid out differently", "a member at its place");
+                return;
+            }
+            lastMem = m;
+        }
+    }
+    if (T.streamQwords > STREAM_QWORDS_MAX || !boolRec || !lastMem ||
+        src[T.idxFormat] != OLD_FORMAT || src[T.idxNMembers] != OLD_NMEMBERS || meta_class_size(cls) != MEMBER_OFFSET + 4 ||
+        src[T.idxBoolRec] != 1 || !meta_name_is(src[T.idxBoolRec + 1], "BOOL") || src[T.idxBoolRec + 2] != 20 ||
+        src[T.idxBoolRec + 7] != 0xa8 || !meta_name_is(src[T.idxBoolRec + 6], "") ||
+        !meta_name_is(lastMem[4], "ep_fActiveRangeOverride") || meta_member_offset(lastMem) != 0x180 ||
+        src[T.streamQwords - 1] != ~0ULL) {
+        Incompatible(L"the character properties are described differently", "CPuppetProperties");
         return;
     }
-    const u64 *src = (const u64 *)T->stream;
-    if (src[T->idxFormat] != OLD_FORMAT || src[T->idxNMembers] != OLD_NMEMBERS ||
-        src[T->idxBoolRec] != 1 || src[T->idxBoolRec + 2] != 20 || src[T->idxBoolRec + 7] != 0xa8 ||
-        src[T->idxInsert - 12 + 7] != 0x180 || src[T->idxInsert] != 6 ||
-        src[T->streamQwords - 1] != ~0ULL) {
-        FailMsg(L"unexpected meta data layout", T->stream);
+    g_overlap = 0;
+    if (meta_derived("CPuppetProperties", CheckDerived, 0, 400) < 0 || g_overlap) {
+        Incompatible(L"a kind of character has other data where it keeps its setting", "a class derived from CPuppetProperties");
         return;
+    }
+    for (u32 i = 0; i < sizeof(kMembers) / sizeof(kMembers[0]); i++) {
+        const MetaQ *c = meta_class(kMembers[i].cls), *m = c ? meta_member(c, kMembers[i].mem) : 0;
+        if (!m || meta_member_offset(m) != kMembers[i].off) { Incompatible(L"a member it reads is elsewhere", kMembers[i].mem); return; }
     }
 
     const wchar_t *changed = L"the program code it changes was already changed by something else";
-    if (memcmp((void *)T->propsCtorTail, kCtorTail, 27)) { FailMsg(changed, T->propsCtorTail); return; }
+    if (memcmp((void *)T.propsCtorTail, kCtorTail, 27)) { FailMsg(changed, T.propsCtorTail); return; }
     {
-        const u8 *c = (const u8 *)T->initCall;
-        if (memcmp(c - 3, kInitBefore, 3) || c[0] != 0xE8 || CallTarget(T->initCall) != T->baseInit ||
+        const u8 *c = (const u8 *)T.initCall;
+        if (memcmp(c - 3, kInitBefore, 3) || c[0] != 0xE8 || CallTarget(T.initCall) != T.baseInit ||
             memcmp(c + 5, kInitAfter, 5)) {
-            FailMsg(changed, T->initCall);
+            FailMsg(changed, T.initCall);
             return;
         }
     }
     {
-        const u8 *c = (const u8 *)T->tacticCall;
-        if (memcmp(c - 17, kTacBefore, 10) || CallTarget(T->tacticCall - 8) != T->HandleToPtr ||
-            memcmp(c - 3, kTacMid, 3) || c[0] != 0xE8 || CallTarget(T->tacticCall) != T->HandleToPtr ||
+        const u8 *c = (const u8 *)T.tacticCall;
+        if (memcmp(c - 17, kTacBefore, 10) || CallTarget(T.tacticCall - 8) != T.HandleToPtr ||
+            memcmp(c - 3, kTacMid, 3) || c[0] != 0xE8 || CallTarget(T.tacticCall) != T.HandleToPtr ||
             memcmp(c + 5, kTacAfter, 7)) {
-            FailMsg(changed, T->tacticCall);
+            FailMsg(changed, T.tacticCall);
             return;
         }
     }
-    if (memcmp((void *)T->RegisterMetaData, T->proRegisterMetaData, 16) ||
-        memcmp((void *)T->HandleToPtr, T->proHandleToPtr, 16) ||
-        memcmp((void *)T->PtrToHandle, T->proPtrToHandle, 16) ||
-        memcmp((void *)T->IsDerivedFrom, T->proIsDerivedFrom, 16) ||
-        memcmp((void *)T->baseInit, T->proBaseInit, 16)) {
-        FailMsg(L"the program code it relies on is different from what it expects", 0);
-        return;
+    /* the functions it calls or changes: the same code as in the builds it was made from */
+    for (u32 i = 0; i < sizeof(g_sigChecks) / sizeof(g_sigChecks[0]); i++) {
+        unsigned long long h = 0;
+        if (!sig_check(&g_sigChecks[i], (const unsigned char *)v[g_sigChecks[i].sym], &h)) {
+            Incompatible(L"the program code it relies on is different", g_sigChecks[i].what);
+            LogHex(L"  function at ", v[g_sigChecks[i].sym] + (i64)g_sigChecks[i].alt[0].off); LogHex(L", hash ", h); Log(L"\n");
+            return;
+        }
     }
 
     /* --- runtime state --------------------------------------------------- */
-    g_T = T;
-    g_HandleToPtr = (HandleToPtr_t)T->HandleToPtr;
-    g_PtrToHandle = (PtrToHandle_t)T->PtrToHandle;
-    g_IsDerivedFrom = (IsDerivedFrom_t)T->IsDerivedFrom;
-    g_baseInit = (BaseInit_t)T->baseInit;
+    g_T = &T;
+    g_HandleToPtr = (HandleToPtr_t)T.HandleToPtr;
+    g_PtrToHandle = (PtrToHandle_t)T.PtrToHandle;
+    g_IsDerivedFrom = (IsDerivedFrom_t)T.IsDerivedFrom;
+    g_baseInit = (BaseInit_t)T.baseInit;
 
-    /* --- two jump stubs near the program --------------------------------- */
+    /* --- three jump stubs near the program ------------------------------- */
     u8 *cave = AllocNear((u64)exe, soi);
     if (!cave) { FailMsg(L"could not reserve memory near the program code", 0); return; }
     u8 *c = cave;
@@ -432,43 +532,48 @@ static void Apply(void)
     u64 stubTactic = (u64)c;               /* mov rdx, rdi ; mov rax, AP_TacticMarkerHook ; jmp rax */
     { u64 fn = (u64)&AP_TacticMarkerHook; *c++ = 0x48; *c++ = 0x89; *c++ = 0xFA;
       *c++ = 0x48; *c++ = 0xB8; memcpy(c, &fn, 8); c += 8; *c++ = 0xFF; *c++ = 0xE0; }
+    c = (u8 *)(((u64)c + 15) & ~15ULL);
+    u64 stubReg = (u64)c;                  /* mov rcx, the changed stream ; mov rax, RegisterMetaData ; jmp rax */
+    { u64 a = (u64)g_stream; *c++ = 0x48; *c++ = 0xB9; memcpy(c, &a, 8); c += 8;
+      *c++ = 0x48; *c++ = 0xB8; memcpy(c, &T.RegisterMetaData, 8); c += 8; *c++ = 0xFF; *c++ = 0xE0; }
     {
         u32 old;
         VirtualProtect(cave, 0x1000, PAGE_EXECUTE_READ, &old);
         FlushInstructionCache(GetCurrentProcess(), cave, 0x1000);
     }
-    u8 callInit[5], callTactic[5];
+    u8 callInit[5], callTactic[5], callReg[5];
     i32 rel;
-    if (!Rel32(T->initCall + 5, stubInit, &rel)) goto far;
+    if (!Rel32(T.initCall + 5, stubInit, &rel)) goto far;
     callInit[0] = 0xE8; memcpy(callInit + 1, &rel, 4);
-    if (!Rel32(T->tacticCall + 5, stubTactic, &rel)) goto far;
+    if (!Rel32(T.tacticCall + 5, stubTactic, &rel)) goto far;
     callTactic[0] = 0xE8; memcpy(callTactic + 1, &rel, 4);
+    if (!Rel32(T.staticInit + 16, stubReg, &rel)) goto far;
+    callReg[0] = 0xE8; memcpy(callReg + 1, &rel, 4);
 
     /* --- apply: code first, the meta data last ---------------------------- */
-    if (!Patch(T->propsCtorTail, kNewCtorTail, 27) ||
-        !Patch(T->initCall, callInit, 5) ||
-        !Patch(T->tacticCall, callTactic, 5)) {
+    if (!Patch(T.propsCtorTail, kNewCtorTail, 27) ||
+        !Patch(T.initCall, callInit, 5) ||
+        !Patch(T.tacticCall, callTactic, 5)) {
         FailMsg(L"VirtualProtect on the program failed", 0);
         return;
     }
 
     u32 nq = BuildStream(src);
-    u8 init[22];
-    init[0] = 0x48; init[1] = 0xB9; { u64 a = (u64)g_stream; memcpy(init + 2, &a, 8); }       /* mov rcx, stream */
-    init[10] = 0x48; init[11] = 0xB8; memcpy(init + 12, &T->RegisterMetaData, 8);               /* mov rax, RegisterMetaData */
-    init[20] = 0xFF; init[21] = 0xE0;                                                            /* jmp rax */
-    if (!Patch(T->staticInit, init, 22)) {
-        FailMsg(L"VirtualProtect on the program failed", T->staticInit);
+    /* the registration: lea rcx,[stream] stays, the call goes to the stub that registers the changed copy */
+    if (!Patch(T.staticInit + 11, callReg, 5)) {
+        FailMsg(L"VirtualProtect on the program failed", T.staticInit + 11);
         return;
     }
+    SetEnvironmentVariableW(var, L"1");
 
     Log(L"applied: ");
-    Log(T->exeName);
+    Log(exePath);
     LogHex(L"\n  meta data stream ", (u64)g_stream);
     Log(L" ("); wcatdec(g_log, 8192, nq); Log(L" qwords)");
-    LogHex(L"\n  constructor end ", T->propsCtorTail);
-    LogHex(L"\n  character init ", T->initCall); LogHex(L" -> ", stubInit);
-    LogHex(L"\n  tactic start ", T->tacticCall); LogHex(L" -> ", stubTactic);
+    LogHex(L"\n  its registration ", T.staticInit + 11); LogHex(L" -> ", stubReg);
+    LogHex(L"\n  constructor end ", T.propsCtorTail);
+    LogHex(L"\n  character init ", T.initCall); LogHex(L" -> ", stubInit);
+    LogHex(L"\n  tactic start ", T.tacticCall); LogHex(L" -> ", stubTactic);
     Log(L"\n");
     return;
 

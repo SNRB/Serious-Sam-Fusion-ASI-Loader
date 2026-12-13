@@ -1,44 +1,65 @@
 # 5 — `Sam2017_AnimButtonTweak.asi`  (editor only)
 
-Builds **standalone** (self-contained — no external files beyond your original editor exes).
+Reproduces your one-byte editor edit (the animation-playback button) at run time, in memory: in the animation
+editor's button layout, `lea r9d,[rdi+0x66]` becomes `lea r9d,[rdi+0x62]`. The .exe files are not modified.
 
-Works with both editor builds: 7 June 2019 and 19 November 2026.
+It was made from the editors of 7 June 2019, 19 November 2026 and 27 November 2026, and it is not tied to them (see
+"Changes" below). In the game (`Sam2017_Unrestricted.exe`) it does nothing.
 
 ## Changes
-- **19 November 2026 editor**: the plugin now carries one package per editor build and applies the one whose identity
-  matches the running exe. The edited instruction (`lea r9d, [rdi+0x66]`) is the same in the new build, only at
-  another address (see below). On the 2019 editor it makes exactly the same change as before.
-- `src/asi_plugin.c` is now the same copy of the shared runtime as in the other package plugins. The copy that was in
-  this folder was one line older than the runtime the shipped `.asi` was built with (`Text box;` instead of
-  `static Text box;` in the message-box builder); the shipped 2019 `.asi` is reproduced byte for byte only with the
-  newer runtime, so that is the one used now.
 
-## What it does
-Reproduces your one-byte editor edit (the animation-playback button) at run time:
+**11 December 2026 — no longer tied to the three builds**
+- The plugin no longer recognizes the editor by its date and checksum, and it no longer carries one package per
+  build. It finds the byte it changes in the editor it is loaded into, by a pattern of the code around it (with the
+  addresses that differ between builds left out, and the byte itself, so it is also found when it was already
+  changed), and it checks that the whole function that holds it is the same code as in the builds it was made from
+  (a hash of the function, with the addresses left out). An update of the editor that leaves that function as it was
+  does not stop it. If the place is not found exactly once, or the function is different, it changes nothing and says
+  so in a message box: "This version of the program is not compatible with it: ... The program may have been updated;
+  the plugin needs an update for it."
+- It works only in the programs named `Sam2017_SeriousEditor.exe` (where it applies) and `Sam2017_Unrestricted.exe`
+  (where it does nothing); any other program: nothing.
+- What it changes in the three known editors is exactly what it changed before (checked with the test loader):
 
-    7 June 2019 editor:       virtual address 0x14186C38B   (file offset 0x186B78B)   0x66 -> 0x62
-    19 November 2026 editor:  virtual address 0x1418AC2EB                             0x66 -> 0x62
+      7 June 2019 editor:       0x14186C38B   0x66 -> 0x62
+      19 November 2026 editor:  0x1418AC2EB   0x66 -> 0x62
+      27 November 2026 editor:  0x1418AC2DB   0x66 -> 0x62
 
-so you can run the stock editor and this plugin makes that change in memory.
+  It also applies to the internal editor of 2022 (an editor it was not made from), at its own place.
+- It is independent of the other plugins and works with all of them loaded together, in any order.
+
+**7 December 2026** — a third package, for the editor of 27 November 2026 (the same instruction at another address).
+
+**19 November 2026** — one package per editor build; the plugin applied the one whose identity matched the running
+editor.
+
+## Install
+Put `Sam2017_AnimButtonTweak.asi` in the `plugins` folder next to `Sam2017_SeriousEditor.exe`, with the `msimg32.dll`
+(or `winmm.dll`) loader next to the exe.
+
 ## Build
 ```
-./build.sh /path/to/Sam2017_SeriousEditor.exe-of-7-June-2019 /path/to/Sam2017_SeriousEditor.exe-of-19-November-2026
+./build.sh                 # -> out/Sam2017_AnimButtonTweak.asi
 ```
-Produces `out/Sam2017_AnimButtonTweak.asi`. The exes are only read (to stamp each package with its exe's identity and
-to check the target byte is `0x66`); they are not modified. If the byte isn't `0x66` (e.g. you point it at an
-already-edited exe) the build stops with an error.
+Needs only clang, lld-link and llvm-dlltool (LLVM 18): the package (`src/pkg_AnimButtonTweak.h`) is in the folder.
 
-## How it builds without the rest of the project
-A byte-patch plugin is just the shared runtime (`src/asi_plugin.c`) plus a tiny "package" describing the patch.
-`make_pkg.py` here is a **self-contained** package builder (its own minimal PE reader; no other dependencies), so this
-folder needs nothing from the other plugins. To change the patch, edit the `--patch VA OLD NEW` arguments in
-`build.sh`: every `--exe PATH` starts the package for that exe, and the `--patch` groups after it (up to 8 bytes each)
-belong to it.
+To make the package again (after changing the patch, or to add a build the pattern is made from):
+```
+SAM2017_EXES=/folder/with/the/exes python3 tools/gen_pkg.py
+```
+It reads the three editors (`Sam2017_SeriousEditorOLD.exe` of 7 June 2019, `Sam2017_SeriousEditor.exe` of
+19 November 2026, `Sam2017_SeriousEditor_1.exe` of 27 November 2026; they are only read) and needs the sigkit of
+`_PortTools` (its `build.sh` builds the small helper library it uses).
 
 ## Files
-- `src/asi_plugin.c` — the shared plugin runtime (identical across all plugins)
+- `src/asi_plugin.c` — the shared runtime of the package plugins (the same file in AnimButtonTweak, CellShaded,
+  EditorScriptFunctions and MultiPathMarker): finds the places, runs the checks, applies the package
+- `src/pkg_AnimButtonTweak.h` — the package: the pattern of the place, the check, the patch (made by `tools/gen_pkg.py`)
+- `src/pkg_types.h`, `src/sam2017_sig.h`, `src/sam2017_meta.h`, `src/sam2017_x64.h` — the package format and the
+  finding / checking code (copies of `_PortTools/pkg2` and `_PortTools/sigkit`)
 - `src/common.h`, `src/win_min.h`, `src/kernel32.def` — shared support
-- `make_pkg.py` — self-contained byte-patch package builder
+- `tools/gen_pkg.py` — writes the package
 
 ## Requires
-`clang`, `lld-link`, `llvm-dlltool` (targeting `x86_64-pc-windows-msvc`), `python3`.
+`clang`, `lld-link`, `llvm-dlltool` (targeting `x86_64-pc-windows-msvc`); `python3` and the sigkit only to make the
+package again.

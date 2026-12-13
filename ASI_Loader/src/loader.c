@@ -8,6 +8,10 @@
    starts, the jump leads here first: the entry point bytes are restored, every *.asi plugin in the program folder
    (and in its "scripts" and "plugins" subfolders) is loaded, then the program's real entry point runs. So the plugins
    run before the C runtime of the program initializes, the same moment as other ASI loaders.
+
+   Only Sam2017_SeriousEditor.exe and Sam2017_Unrestricted.exe load plugins (the name of the program file, case
+   ignored). In any other program that loads this DLL (another exe of the game in the same folder) the loader only
+   forwards the msimg32 functions: it hooks nothing and loads no plugin.
    compile: see build.sh */
 #include "common.h"
 
@@ -97,10 +101,17 @@ static BOOL install_hook(void) {
     return TRUE;
 }
 
+/* the programs that may load plugins: the editor and the game, by the name of the program file */
+static BOOL supported_program(void) {
+    const WCHAR *name = wbase_name(g_exePath);
+    return g_exePath[0] && (wieq_ascii(name, "Sam2017_SeriousEditor.exe") || wieq_ascii(name, "Sam2017_Unrestricted.exe"));
+}
+
 BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, void *reserved) {
     if (reason != DLL_PROCESS_ATTACH) return TRUE;
     DisableThreadLibraryCalls(self);
     init_exe_info();
+    if (!supported_program()) return TRUE;      /* another program: only the forwarded functions, no log, no plugins */
     t_clear(&g_t);
     t_str(&g_t, "[ASI loader] "); t_time(&g_t); t_str(&g_t, " "); t_wstr(&g_t, g_exePath); t_str(&g_t, "\r\n");
     log_write(&g_t, TRUE);
