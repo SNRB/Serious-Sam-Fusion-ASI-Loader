@@ -1,19 +1,33 @@
 /*
  * Sam2017_EditorToolsQOLpatches.asi
  * ---------------------------------
- * ASI plugin for Serious Editor of Serious Sam Fusion 2017 (Sam2017_SeriousEditor.exe, builds of
- * 7 June 2019 and 19 November 2026): quality-of-life fixes for the editor's tools.  For now one:
+ * ASI plugin for Serious Editor of Serious Sam Fusion 2017 (Sam2017_SeriousEditor.exe): quality-of-life changes for
+ * the editor.  Two of them, each found, checked and applied on its own:
  *
- * Skeleton editor, "Reparent" (Tool.SetBoneParent, Shift+S) and "Reparent in place"
- * (Tool.SetBoneParentInPlace, Shift+Alt+S): with several bones selected, the editor asks for the
- * new parent of the first one only ("Choose new parent for '<bone>' bone") and changes only that
- * bone.  With this plugin the new parent goes to every selected bone, in one undo step.
+ * 1. Skeleton editor, "Reparent" (Tool.SetBoneParent, Shift+S) and "Reparent in place"
+ *    (Tool.SetBoneParentInPlace, Shift+Alt+S): with several bones selected, the editor asks for the
+ *    new parent of the first one only ("Choose new parent for '<bone>' bone") and changes only that
+ *    bone.  With this plugin the new parent goes to every selected bone, in one undo step.
  *
- * (The addresses below are those of the 7 June 2019 build. The 19 November 2026 build has the same
- * code at other addresses, e.g. Reparent at 0x141A2ED70; exe_expect.h holds the addresses of both.)
+ * 2. GUI border colours: the editor draws the borders of its panels, tabs, buttons, menus... with
+ *    colours fixed in its code (for instance "Borders.DocumentPanel", the light and dark lines
+ *    around a docked panel).  The plugin lets them be changed in Preferences, section
+ *    "Skins/Custom/Borders", the same way as the GUI colours of "Skins/Custom/Colors", and keeps
+ *    them in their own file, Sam2017_EditorToolsQOLpatches.prefs, next to EngineGUI.prefs: the
+ *    editor's own files never get anything it would not know.
  *
- * Both tools run the same function in this build, 0x1419EE000 (the "in place" argument it gets is
- * not used): it takes the first bone of the selection (0x1419D9DB0), asks for the parent name
+ * (The addresses below are those of the 7 June 2019 build. The 2026 builds have the same code at other
+ * addresses, e.g. Reparent at 0x141A2ED70 (19 November) and 0x141A2F3B0 (27 November). The plugin does not
+ * know builds: it finds what each change uses in the running editor - places.h, a set of places for each
+ * change, made by tools/gen_sigs.py from the editors of 7 June 2019, 19 November 2026 and 27 November 2026
+ * (tools/gen_expect.py holds their analysis): each place by a pattern of the code around it, or read from
+ * code near a place found before; and every function the change calls, changes or relies on must be the
+ * same code as in one of those builds (the hash of the whole function, with the addresses that differ
+ * between builds left out). Otherwise that change is not made, and a message box says that this version
+ * of the editor is not compatible with it.)
+ *
+ * 1. Both tools run the same function in this build, 0x1419EE000 (the "in place" argument it gets
+ * is not used): it takes the first bone of the selection (0x1419D9DB0), asks for the parent name
  * (0x141673DB0, with the hint list "HintList.Bones"), then in one undo step sets the bone's parent
  * name (0x1419D2780) and gives it the placement relative to its new parent that keeps it where it
  * is in the model (its placement in the model 0x1419F5630 before, the parent's after, then
@@ -31,9 +45,30 @@
  * Nothing about the skeleton format changes: the bones get the parent names and placements the
  * editor itself would give them one at a time.
  *
- * It checks the exe build and the code and data it relies on, never changes anything when a
- * check fails, and writes what it did to <exe name>.asi.log next to the program.  It can be loaded
- * at any time (the slots are read whenever a tool starts).  Built freestanding (no C runtime).
+ * 2. A border is four lists of line colours (left, top, right, bottom; line 1 is the outermost),
+ * made by RegisterBorder (0x141655EF0) and filled by AddBorderColor (0x141655590, one line on one
+ * side) or AddBorderColor4 (0x1416556F0, one line on each side) when the GUI starts; the drawing
+ * (0x1416558A0) reads them each time.  The GUI colours are a CGuiColorPreferences (groups of named
+ * colours, each with its value and its default), the object of the preference section
+ * "Skins/Custom/Colors" of the module "EngineGUI" (RegisterPrefSection 0x1416362E0, called by the
+ * GUI colours service at 0x14167E671).  The preferences keep each module in "<folder><module>.prefs",
+ * read when the module's first section is registered and written by the editor with the others.
+ *   - Right after the editor registers "Skins/Custom/Colors", the plugin registers its section
+ *     "Skins/Custom/Borders" in its own module "Sam2017_EditorToolsQOLpatches", with the same
+ *     create function: a CGuiColorPreferences, shown and edited by the editor as its colours are.
+ *   - RegisterBorder, AddBorderColor and AddBorderColor4 are hooked at their first instruction:
+ *     every line added gets an entry in that object (group = the border's name, colour
+ *     "<border>.<Left|Top|Right|Bottom>.<n>", default = the editor's colour; RegisterColorInHolder
+ *     0x14167E130, as the editor registers its colours: a saved value is kept), and the line gets
+ *     the entry's colour.
+ *   - CGuiColorPreferences::mdPostChange (0x14167D940, run when a colour is changed in Preferences)
+ *     is hooked, and the object gets a copy of its vtable whose "set defaults" (the Default button)
+ *     calls the editor's: after either, the lines get the entries' colours again.
+ *
+ * It finds and checks the code and data each change relies on, never makes a change whose check fails, and writes what it did to <exe name>.asi.log next to the program.  The reparent fix
+ * can be applied at any time (the slots are read whenever a tool starts); the border colours need
+ * the plugin loaded before the editor sets up its GUI (as the loader does).  Built freestanding
+ * (no C runtime).
  */
 
 typedef unsigned char      u8;
@@ -79,9 +114,16 @@ DLLIMPORT BOOL    WINAPI CloseHandle(HANDLE);
 DLLIMPORT void    WINAPI OutputDebugStringW(const wchar_t *);
 DLLIMPORT HMODULE WINAPI LoadLibraryW(const wchar_t *);
 DLLIMPORT void   *WINAPI GetProcAddress(HMODULE, const char *);
+DLLIMPORT void   *WINAPI VirtualAlloc(void *, size_t, DWORD, DWORD);
+DLLIMPORT BOOL    WINAPI VirtualFree(void *, size_t, DWORD);
+DLLIMPORT BOOL    WINAPI FlushInstructionCache(HANDLE, const void *, size_t);
+DLLIMPORT HANDLE  WINAPI GetCurrentProcess(void);
 
 #define DLL_PROCESS_ATTACH        1
 #define MEM_COMMIT                0x1000
+#define MEM_RESERVE               0x2000
+#define MEM_RELEASE               0x8000
+#define MEM_FREE                  0x10000
 #define PAGE_READONLY             0x02
 #define PAGE_READWRITE            0x04
 #define PAGE_WRITECOPY            0x08
@@ -121,19 +163,33 @@ void *memcpy(void *dst, const void *src, size_t n)
 /* What the plugin knows about the exe                                        */
 /* ------------------------------------------------------------------------- */
 
-#include "exe_expect.h"   /* identity, hashes of relied-on code and data, the slots it changes */
+#include "places.h"       /* what each change looks for in the editor: a set of places for each */
 
-#define EXE_NAME          L"Sam2017_SeriousEditor.exe"
 #define APPLIED_ENV_VAR   L"SAM2017_EditorToolsQOLpatches"
 
 _Static_assert(sizeof(MEMORY_BASIC_INFORMATION) == 48, "MEMORY_BASIC_INFORMATION layout");
 
 static u8 *g_exe;                    /* image base of the program */
 
-/* the build of the running editor (one of g_builds in exe_expect.h) */
-static const ExeBuild *g_build;
+/* What it uses in the running editor, found there when it starts (FindPlaces: each change fills its part) */
+typedef struct Slot { unsigned int rva; unsigned long long orig; } Slot;       /* orig: the tool's function */
+typedef struct Hook { unsigned int rva; unsigned char orig[5]; } Hook;
+typedef struct ExeBuild {
+    unsigned int sizeOfImage;
+    Slot slots[NUM_SLOTS];
+    Hook hooks[NUM_HOOKS];
+    unsigned int rvaReparent, rvaBoneSelection, rvaListRelease, rvaListCount, rvaListItem, rvaBoneName, rvaBoneLOD;
+    unsigned int rvaBoneParentName, rvaFindBone, rvaBonePlacement, rvaBoneParent, rvaSetBoneParent, rvaSetBoneRelPlacement;
+    unsigned int rvaAskText, rvaCStringFrom, rvaCStringFree, rvaIdentFromString, rvaIdentText, rvaUndoBegin, rvaUndoCommit;
+    unsigned int rvaUndoEnd, rvaSkeletonTree, rvaSkeletonTreeReset, rvaConsoleInfo, rvaConsoleWarning, rvaRegisterPrefSection;
+    unsigned int rvaFindPrefSection, rvaPrefModules, rvaGuiColors, rvaColorPrefsVtbl, rvaColorPrefsSetDefaults;
+    unsigned int rvaRegisterColorInHolder, rvaGetBorderSides, rvaBorderRegistry;
+} ExeBuild;
+static ExeBuild g_rt;
+static const ExeBuild *g_build = &g_rt;
+static unsigned long long g_rpPlace[MAX_PLACES], g_bdPlace[MAX_PLACES];
 
-/* the editor's functions (RVAs of the running build, from exe_expect.h; hashed there) */
+/* the editor's functions (their RVAs in the running editor) */
 typedef u64 IDENT;                                         /* pointer to an interned text */
 typedef struct { float qx, qy, qz, qw, vx, vy, vz; } QuatVect;   /* rotation (x y z w), position */
 typedef struct { char *s; } CString;
@@ -165,6 +221,16 @@ typedef struct { char *s; } CString;
 #define RVA_ConsoleInfo         (g_build->rvaConsoleInfo)          /* void (const char *format, ...)                                      */
 #define RVA_ConsoleWarning      (g_build->rvaConsoleWarning)       /* void (const char *format, ...)                                      */
 #define ARG_TEXT                0xABCD0009u /* type tag of a text argument of the editor's formatter ("%1")       */
+/* border colours */
+#define RVA_RegisterPrefSection   (g_build->rvaRegisterPrefSection)   /* void (IDENT section, const char *module, create, set)   */
+#define RVA_FindPrefSection       (g_build->rvaFindPrefSection)       /* section *(module, 0 = every module; IDENT section)      */
+#define RVA_PrefModules           (g_build->rvaPrefModules)           /* data: the preference modules (0 before they exist)      */
+#define RVA_GuiColors             (g_build->rvaGuiColors)             /* data: the GUI colours (0 before their service starts)   */
+#define RVA_ColorPrefsVtbl        (g_build->rvaColorPrefsVtbl)        /* data: vtable of CGuiColorPreferences (3 entries)        */
+#define RVA_ColorPrefsSetDefaults (g_build->rvaColorPrefsSetDefaults) /* void (CGuiColorPreferences *): every colour = default   */
+#define RVA_RegisterColorInHolder (g_build->rvaRegisterColorInHolder) /* void (holder, IDENT colour, IDENT group, value, version) */
+#define RVA_GetBorderSides        (g_build->rvaGetBorderSides)        /* lists *(IDENT border): 0 when there is none             */
+#define RVA_BorderRegistry        (g_build->rvaBorderRegistry)        /* data: handle of the borders (0 before their service)    */
 
 typedef int       (*PFN_Reparent)(void *tool, int inPlace);
 typedef int      *(*PFN_BoneSelection)(int *list);
@@ -202,13 +268,6 @@ static int StrEqA(const char *a, const char *b)
     return *a == *b;
 }
 
-static wchar_t LowerW(wchar_t c) { return (c >= L'A' && c <= L'Z') ? (wchar_t)(c + 32) : c; }
-
-static int StrEqNoCaseW(const wchar_t *a, const wchar_t *b)
-{
-    while (*a && LowerW(*a) == LowerW(*b)) { a++; b++; }
-    return LowerW(*a) == LowerW(*b);
-}
 
 static const wchar_t *FileNamePart(const wchar_t *path)
 {
@@ -217,12 +276,6 @@ static const wchar_t *FileNamePart(const wchar_t *path)
     return p;
 }
 
-static u64 Fnv1a64(const u8 *p, size_t n)
-{
-    u64 h = 0xCBF29CE484222325ULL;
-    while (n--) { h ^= *p++; h *= 0x100000001B3ULL; }
-    return h;
-}
 
 /* Text builder (UTF-16), converted to UTF-8 for the log file. */
 #define TEXT_MAX 2048
@@ -361,26 +414,6 @@ static void ShowBox(const wchar_t *text)
     if (!user32) return;
     mb = (PFN_MessageBoxW)GetProcAddress(user32, "MessageBoxW");
     if (mb) mb(0, text, L"Sam2017 mods", MB_ICONWARNING | MB_SETFOREGROUND | MB_TOPMOST);
-}
-
-/* Logs "NOT APPLIED: <reason>" and tells the user. */
-static void NotApplied(const wchar_t *reason)
-{
-    TReset(&g_line);
-    TW(&g_line, L"NOT APPLIED: ");
-    TW(&g_line, reason);
-    LogText(g_line.buf);
-
-    TReset(&g_box);
-    TW(&g_box, g_selfFile);
-    TW(&g_box, L" was not applied to ");
-    TW(&g_box, g_exeFile);
-    TW(&g_box, L".\n\n");
-    TW(&g_box, reason);
-    TW(&g_box, L"\n\nThe program continues without this mod. Details are in the file ");
-    TW(&g_box, FileNamePart(g_logPath));
-    TW(&g_box, L" next to the program.");
-    ShowBox(g_box.buf);
 }
 
 static int IsReadable(const void *p, size_t n)
@@ -603,58 +636,453 @@ static int Tool_Reparent(void *tool) { return ReparentSelected(tool, 0); }
 static int Tool_ReparentInPlace(void *tool) { return ReparentSelected(tool, 1); }
 
 /* ------------------------------------------------------------------------- */
+/* GUI border colours, in Preferences > Skins/Custom/Borders                  */
+/* ------------------------------------------------------------------------- */
+
+#define BORDER_SECTION   "Skins/Custom/Borders"
+#define BORDER_MODULE    "Sam2017_EditorToolsQOLpatches"          /* its file: <folder>Sam2017_EditorToolsQOLpatches.prefs */
+#define BORDER_FILE_W    L"Sam2017_EditorToolsQOLpatches.prefs"
+#define ENTRY_VERSION    1               /* as the editor registers its colours: a saved value is kept */
+#define MAX_BORDERS      256             /* borders handled (the editor has 46) */
+#define MAX_LINES        8               /* lines of one side handled (the editor has at most 4) */
+
+/* A border: four lists of line colours (CStaticStackArray<COLOR>: data, count, allocated, step), left, top, right,
+   bottom; line 0 is the outermost.  The editor draws each line whose colour has a non-zero alpha. */
+typedef struct { u32 *data; int count, cap, grow, pad; } BorderSide;
+typedef struct { BorderSide side[4]; } BorderSides;
+/* the GUI colours: CGuiColorPreferences { vtable; CGuiColorHolder { CStaticStackArray<CGuiColorGroup> } } */
+typedef struct { int active, pad0; IDENT name; u32 color, def; int version, pad1; } GuiColor;     /* CGuiColor      */
+typedef struct { IDENT name; GuiColor *colors; int count, cap, grow, pad; } GuiColorGroup;       /* CGuiColorGroup */
+typedef struct { void **vtbl; GuiColorGroup *groups; int count, cap, grow, pad; } GuiColorPrefs; /* CGuiColorPreferences */
+_Static_assert(sizeof(BorderSides) == 0x60, "border: four lists of 0x18 bytes");
+_Static_assert(sizeof(GuiColor) == 0x20 && sizeof(GuiColorGroup) == 0x20 && sizeof(GuiColorPrefs) == 0x20, "GUI colours");
+
+/* what the plugin knows of each border the editor registered */
+typedef struct {
+    IDENT        id;                     /* its name, e.g. "Borders.DocumentPanel" */
+    BorderSides *sides;                  /* its lines (the latest registration of that name) */
+    u8           lines[4];               /* lines added to each side (up to MAX_LINES) */
+    u32          def[4][MAX_LINES];      /* their colours as the editor gave them */
+    IDENT        entry[4][MAX_LINES];    /* the name of each line's entry ("<border>.<side>.<n>"), made on first use */
+} BorderRec;
+
+static BorderRec g_borders[MAX_BORDERS];
+static int       g_numBorders;
+static int       g_bordersFull, g_linesCut;   /* reported once */
+static IDENT     g_sectionId;                 /* IDENT("Skins/Custom/Borders"), once the section is registered */
+static void     *g_vtbl[3];                   /* the vtable of CGuiColorPreferences, with our "set defaults" */
+static u8       *g_stub;                      /* jump stubs and trampolines near the program */
+
+#define STUB_MAGIC   0x424C4F51u              /* "QOLB" */
+#define STUB_VERSION 1
+#define STUB_JUMPS   0x40                     /* one 16-byte "jmp [rip]" per hook */
+#define STUB_TRAMPS  0x100                    /* one 32-byte trampoline per hooked function (hooks 1..4) */
+#define MOD_NAME_A   "Sam2017_EditorToolsQOLpatches"
+#define TRAMP(h)     ((void *)(g_stub + STUB_TRAMPS + 0x20 * ((h) - 1)))
+
+typedef void      (*PFN_RegisterPrefSection)(IDENT section, const char *module, void *create, void *set);
+typedef u8       *(*PFN_FindPrefSection)(void *module, IDENT section);
+typedef void      (*PFN_SetDefaults)(void *prefs);
+typedef void      (*PFN_RegisterColorInHolder)(void *holder, IDENT color, IDENT group, u32 value, int version);
+typedef BorderSides *(*PFN_BorderSides)(IDENT border);
+typedef void      (*PFN_AddBorderColor)(BorderSides *s, int side, u32 color);
+typedef void      (*PFN_AddBorderColor4)(BorderSides *s, u32 left, u32 top, u32 right, u32 bottom);
+typedef int       (*PFN_PostChange)(void *self, void *member, void *object);
+
+static const char *const k_sideName[4] = { "Left", "Top", "Right", "Bottom" };
+
+/* the name of a line's entry: "<border>.<side>.<n>" (n from 1, the outermost line) */
+static IDENT EntryName(BorderRec *b, int side, int i)
+{
+    if (!b->entry[side][i]) {
+        static char buf[320];
+        AText t = { buf, sizeof buf, 0 };
+        const char *border = FN(PFN_IdentText, RVA_IdentText)(b->id);
+        AReset(&t);
+        AS(&t, border ? border : "");
+        AS(&t, ".");
+        AS(&t, k_sideName[side]);
+        AS(&t, ".");
+        AI(&t, (unsigned)i + 1);
+        FN(PFN_IdentFromString, RVA_IdentFromString)(&b->entry[side][i], buf);
+    }
+    return b->entry[side][i];
+}
+
+static GuiColor *FindEntry(GuiColorPrefs *p, IDENT name)
+{
+    for (int g = 0; g < p->count; g++)
+        for (int c = 0; c < p->groups[g].count; c++)
+            if (p->groups[g].colors[c].name == name) return &p->groups[g].colors[c];
+    return 0;
+}
+
+/* the colour of a line: its entry's (the entry made first when 'make', with the editor's colour as its default) */
+static u32 LineColor(GuiColorPrefs *p, BorderRec *b, int side, int i, int make)
+{
+    IDENT name = EntryName(b, side, i);
+    GuiColor *c;
+    if (make)
+        FN(PFN_RegisterColorInHolder, RVA_RegisterColorInHolder)(&p->groups, name, b->id, b->def[side][i], ENTRY_VERSION);
+    c = FindEntry(p, name);
+    return c ? c->color : b->def[side][i];
+}
+
+/* the object of the section as the editor holds it now; 0 before the section is registered */
+static GuiColorPrefs *SectionObject(void)
+{
+    u8 *sec;
+    GuiColorPrefs *p;
+    if (!g_sectionId || !*(void *volatile *)(g_exe + RVA_PrefModules)) return 0;
+    sec = FN(PFN_FindPrefSection, RVA_FindPrefSection)(0, g_sectionId);
+    p = sec ? *(GuiColorPrefs **)(sec + 8) : 0;
+    if (!p) return 0;
+    if (p->vtbl == (void **)(void *)(g_exe + RVA_ColorPrefsVtbl)) p->vtbl = g_vtbl;
+    return p->vtbl == g_vtbl ? p : 0;
+}
+
+/* every known line gets its entry's colour (only borders the editor still has as recorded) */
+static void ApplyAll(void)
+{
+    GuiColorPrefs *p = SectionObject();
+    if (!p || !*(volatile u32 *)(g_exe + RVA_BorderRegistry)) return;
+    for (int k = 0; k < g_numBorders; k++) {
+        BorderRec *b = &g_borders[k];
+        if (FN(PFN_BorderSides, RVA_GetBorderSides)(b->id) != b->sides) continue;
+        for (int s = 0; s < 4; s++)
+            for (int i = 0; i < b->lines[s] && i < b->sides->side[s].count; i++)
+                b->sides->side[s].data[i] = LineColor(p, b, s, i, 0);
+    }
+}
+
+static BorderRec *RecordOf(const BorderSides *s)
+{
+    for (int k = g_numBorders - 1; k >= 0; k--) if (g_borders[k].sides == s) return &g_borders[k];
+    return 0;
+}
+
+/* a line is being added to a side of a border: the plugin keeps the editor's colour and gives the line its entry's */
+static u32 LineAdded(BorderSides *s, int side, u32 color)
+{
+    BorderRec *b = RecordOf(s);
+    GuiColorPrefs *p;
+    int i;
+    if (!b) return color;
+    i = s->side[side].count;                         /* the index the line gets */
+    if (i < 0 || i >= MAX_LINES) {
+        if (!g_linesCut) {
+            g_linesCut = 1;
+            LogText(L"border colours: a border side has more than 8 lines; the lines after the 8th keep the editor's colours");
+        }
+        return color;
+    }
+    b->def[side][i] = color;
+    if (b->lines[side] < i + 1) b->lines[side] = (u8)(i + 1);
+    p = SectionObject();
+    return p ? LineColor(p, b, side, i, 1) : color;
+}
+
+/* ---- the hooks -------------------------------------------------------------------------------- */
+
+/* RegisterBorder(id): the border's lists; a name registered again gets new lists */
+static BorderSides *Hook_RegisterBorder(IDENT id)
+{
+    BorderSides *s = ((PFN_BorderSides)TRAMP(HOOK_REGISTER_BORDER))(id);
+    if (s) {
+        BorderRec *b = 0;
+        for (int k = 0; k < g_numBorders; k++) if (g_borders[k].id == id) { b = &g_borders[k]; break; }
+        if (!b && g_numBorders < MAX_BORDERS) { b = &g_borders[g_numBorders++]; b->id = id; }
+        if (b) {
+            b->sides = s;
+            b->lines[0] = b->lines[1] = b->lines[2] = b->lines[3] = 0;
+        } else {
+            if (!g_bordersFull) {
+                g_bordersFull = 1;
+                LogText(L"border colours: more than 256 borders; the others keep the editor's colours");
+            }
+        }
+    }
+    return s;
+}
+
+static void Hook_AddBorderColor(BorderSides *s, int side, u32 color)
+{
+    if (s && side >= 0 && side < 4) color = LineAdded(s, side, color);
+    ((PFN_AddBorderColor)TRAMP(HOOK_ADD_BORDER_COLOR))(s, side, color);
+}
+
+static void Hook_AddBorderColor4(BorderSides *s, u32 left, u32 top, u32 right, u32 bottom)
+{
+    if (s) {
+        left = LineAdded(s, 0, left);
+        top = LineAdded(s, 1, top);
+        right = LineAdded(s, 2, right);
+        bottom = LineAdded(s, 3, bottom);
+    }
+    ((PFN_AddBorderColor4)TRAMP(HOOK_ADD_BORDER_COLOR4))(s, left, top, right, bottom);
+}
+
+/* CGuiColorPreferences::mdPostChange: a colour was changed in Preferences (this section's or the editor's) */
+static int Hook_ColorPrefsPostChange(void *self, void *member, void *object)
+{
+    int r = ((PFN_PostChange)TRAMP(HOOK_POST_CHANGE))(self, member, object);
+    ApplyAll();
+    return r;
+}
+
+/* the section's "set defaults" (the Default button): the editor's, then the lines get the defaults too */
+static void BorderPrefs_SetDefaults(void *self)
+{
+    FN(PFN_SetDefaults, RVA_ColorPrefsSetDefaults)(self);
+    ApplyAll();
+}
+
+/* the section's set function: its object, made by the create function or read from the file */
+static void BorderPrefs_Set(void *obj)
+{
+    GuiColorPrefs *p = (GuiColorPrefs *)obj;
+    unsigned saved = 0, groups = 0;
+    if (!p) return;
+    if (p->vtbl == (void **)(void *)(g_exe + RVA_ColorPrefsVtbl)) p->vtbl = g_vtbl;
+    if (p->vtbl != g_vtbl) {
+        TReset(&g_line);
+        TW(&g_line, L"border colours: the section \"Skins/Custom/Borders\" of " BORDER_FILE_W
+                    L" holds something other than colours, so the borders keep the editor's colours");
+        LogText(g_line.buf);
+        return;
+    }
+    for (int g = 0; g < p->count; g++) { groups++; saved += (unsigned)p->groups[g].count; }
+    for (int k = 0; k < g_numBorders; k++)               /* borders registered before (none, in the editor's order) */
+        for (int s = 0; s < 4; s++)
+            for (int i = 0; i < g_borders[k].lines[s]; i++) LineColor(p, &g_borders[k], s, i, 1);
+    ApplyAll();
+    TReset(&g_line);
+    TW(&g_line, L"Preferences section \"Skins/Custom/Borders\" added, kept in " BORDER_FILE_W L": ");
+    if (saved) {
+        TDec(&g_line, saved);
+        TW(&g_line, L" saved colour(s) of ");
+        TDec(&g_line, groups);
+        TW(&g_line, L" border(s) read");
+    } else {
+        TW(&g_line, L"no saved colours yet");
+    }
+    LogText(g_line.buf);
+}
+
+/* the editor registers its section "Skins/Custom/Colors" (module "EngineGUI"): then the plugin its own */
+static void Hook_ColorsSection(IDENT section, const char *module, void *create, void *set)
+{
+    FN(PFN_RegisterPrefSection, RVA_RegisterPrefSection)(section, module, create, set);
+    if (g_sectionId) return;
+    FN(PFN_IdentFromString, RVA_IdentFromString)(&g_sectionId, BORDER_SECTION);
+    FN(PFN_RegisterPrefSection, RVA_RegisterPrefSection)(g_sectionId, BORDER_MODULE, create, (void *)BorderPrefs_Set);
+}
+
+static void *HookFunction(unsigned h)
+{
+    switch (h) {
+    case HOOK_COLORS_SECTION:    return (void *)Hook_ColorsSection;
+    case HOOK_REGISTER_BORDER:   return (void *)Hook_RegisterBorder;
+    case HOOK_ADD_BORDER_COLOR:  return (void *)Hook_AddBorderColor;
+    case HOOK_ADD_BORDER_COLOR4: return (void *)Hook_AddBorderColor4;
+    default:                     return (void *)Hook_ColorPrefsPostChange;
+    }
+}
+
+/* ------------------------------------------------------------------------- */
 /* Installing                                                                 */
 /* ------------------------------------------------------------------------- */
 
+/* Target of the "call rel32" / "jmp rel32" at site. */
+static u8 *Rel32Target(const u8 *site)
+{
+    s64 rel = (s64)(int)((u32)site[1] | ((u32)site[2] << 8) | ((u32)site[3] << 16) | ((u32)site[4] << 24));
+    return (u8 *)site + 5 + rel;
+}
+
+/* the 5 bytes "call|jmp rel32 newTarget" for the instruction at site */
+static int Rel32To(u8 *out, u8 opcode, const u8 *site, const u8 *newTarget)
+{
+    s64 rel = (s64)(newTarget - (site + 5));
+    if (rel != (s64)(int)rel) return 0;
+    out[0] = opcode;
+    *(u32 *)(out + 1) = (u32)(int)rel;
+    return 1;
+}
+
+static int WriteCode(u8 *at, const u8 *bytes, size_t n, DWORD *err)
+{
+    DWORD old, tmp;
+    if (!VirtualProtect(at, n, PAGE_EXECUTE_READWRITE, &old)) { *err = GetLastError(); return 0; }
+    memcpy(at, bytes, n);
+    VirtualProtect(at, n, old, &tmp);
+    FlushInstructionCache(GetCurrentProcess(), at, n);
+    return 1;
+}
+
+/* jmp qword ptr [rip+0] ; dq target */
+static void WriteJumpStub(u8 *at, const void *target)
+{
+    at[0] = 0xFF; at[1] = 0x25; at[2] = 0; at[3] = 0; at[4] = 0; at[5] = 0;
+    *(u64 *)(at + 6) = (u64)target;
+}
+
+static int IsOurStub(const u8 *p)
+{
+    const u8 *block = (const u8 *)((u64)p & ~0xFFFFULL);
+    return IsReadable(block, 0x40) && *(const u32 *)block == STUB_MAGIC && StrEqA((const char *)block + 8, MOD_NAME_A);
+}
+
+/* Reserves a 64 KB block within +-2 GB of every changed place, below the exe image first (the other Sam2017 mods use
+   fixed blocks right after the image). */
+static u8 *AllocNearProgram(void)
+{
+    const u64 gran = 0x10000, room = 0x7FFF0000ULL;
+    u64 lo = 0, hi = ~0ULL, a;
+    unsigned i;
+    MEMORY_BASIC_INFORMATION mbi;
+
+    for (i = 0; i < NUM_HOOKS; i++) {
+        u64 next = (u64)(g_exe + g_build->hooks[i].rva + 5), l, h;
+        l = next > room ? next - room : 0;
+        h = next + room;
+        if (l > lo) lo = l;
+        if (h < hi) hi = h;
+    }
+    lo = (lo + gran - 1) & ~(gran - 1);
+
+    /* 1) downwards from just below the image */
+    a = (((u64)g_exe) & ~(gran - 1)) - gran;
+    while (a >= lo && a + gran <= hi) {
+        if (!VirtualQuery((void *)a, &mbi, sizeof(mbi))) break;
+        if (mbi.State == MEM_FREE) {
+            if ((u64)mbi.BaseAddress + mbi.RegionSize >= a + gran) {
+                void *p = VirtualAlloc((void *)a, gran, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+                if (p) return (u8 *)p;
+            }
+            if (a < lo + gran) break;
+            a -= gran;
+        } else {
+            /* skip the whole allocation (allocations start on 64 KB boundaries) */
+            u64 below = (u64)mbi.AllocationBase & ~(gran - 1);
+            if (below < lo + gran) break;
+            a = below - gran;
+        }
+    }
+    /* 2) upwards, leaving 64 MB after the image for the other mods' blocks */
+    a = ((u64)g_exe + g_rt.sizeOfImage + 0x4000000ULL + gran - 1) & ~(gran - 1);
+    while (a + gran <= hi) {
+        if (!VirtualQuery((void *)a, &mbi, sizeof(mbi))) break;
+        if (mbi.State == MEM_FREE) {
+            if ((u64)mbi.BaseAddress + mbi.RegionSize >= a + gran) {
+                void *p = VirtualAlloc((void *)a, gran, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+                if (p) return (u8 *)p;
+            }
+            a += gran;
+        } else {
+            a = ((u64)mbi.BaseAddress + mbi.RegionSize + gran - 1) & ~(gran - 1);
+        }
+    }
+    return 0;
+}
+
+static void Pin(void)
+{
+    HMODULE pinned;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+                       (const wchar_t *)(void *)Pin, &pinned);
+}
+
+static void Incompatible(Text *reason, const wchar_t *what, const char *name)
+{
+    TReset(reason);
+    TW(reason, L"This version of the editor is not compatible with it: ");
+    TW(reason, what);
+    if (name) { TW(reason, L" ("); TA(reason, name); TW(reason, L")"); }
+    TW(reason, L". The editor may have been updated; the plugin needs an update for it.");
+}
+
+/* finds the places of one change (its set) and fills the fields of g_rt it gives; 0 with *reason */
+static int FindPlaces(const SigPlaceSet *set, const short *fieldIx, unsigned long long *val, Text *reason)
+{
+    unsigned int *field[NUM_FIELDS] = FIELD_PTRS(&g_rt);
+    const char *bad = 0;
+    unsigned int many = 0, i;
+    if (!sig_find_places(set, val, &bad, &many)) {
+        Incompatible(reason, many ? L"a place it uses was found more than once" : L"a place it uses was not found", bad);
+        return 0;
+    }
+    for (i = 0; i < NUM_FIELDS; i++) if (fieldIx[i] >= 0) *field[i] = (unsigned int)(val[fieldIx[i]] - (u64)g_exe);
+    return 1;
+}
+
+/* the code and data the change relies on: the same as in the builds it was made from; 0 with *reason */
+static int RunChecks(const SigPlaceSet *set, const unsigned long long *val, Text *reason)
+{
+    const SigCheck *bad = 0;
+    unsigned long long h = 0;
+    if (sig_run_checks(set, val, &bad, &h)) return 1;
+    Incompatible(reason, L"the program code it relies on is different", bad->what);
+    TReset(&g_line);
+    TW(&g_line, L"  (");
+    TA(&g_line, bad->what);
+    TW(&g_line, L": the function at ");
+    THex(&g_line, val[bad->sym] + (s64)bad->alt[0].off);
+    TW(&g_line, L", hash ");
+    THex(&g_line, h);
+    TW(&g_line, L")");
+    LogText(g_line.buf);
+    return 0;
+}
+
+static void ReasonChanged(Text *reason, const u8 *at)
+{
+    TReset(reason);
+    TW(reason, L"The program code it changes was already changed by something else (at ");
+    THex(reason, (u64)at);
+    TW(reason, L"). Another mod, or the same mod in another form, may be installed.");
+}
+
+static void ReasonError(Text *reason, const wchar_t *what, DWORD err)
+{
+    TReset(reason);
+    TW(reason, what);
+    TW(reason, L" failed (error ");
+    TDec(reason, err);
+    TW(reason, L").");
+}
+
+/* 1. Reparent: the two vtable slots */
 static u64 NewValue(unsigned i) { return i == 0 ? (u64)(void *)Tool_Reparent : (u64)(void *)Tool_ReparentInPlace; }
 
-static void Install(void)
+static int InstallReparent(Text *reason)
 {
-    static wchar_t envBuf[8];
-    static Text reason;
     DWORD old = 0, tmp;
     unsigned i;
     u8 *lo = 0, *hi = 0;
 
-    /* one copy per process */
-    if (GetEnvironmentVariableW(APPLIED_ENV_VAR, envBuf, 8)) {
-        LogText(L"already applied by another copy of this plugin, skipped");
-        return;
+    if (!FindPlaces(&g_rpSet, g_rpField, g_rpPlace, reason)) return 0;
+    /* slot 30 of the two tools' vtables, which hold their functions */
+    for (i = 0; i < NUM_SLOTS; i++) {
+        g_rt.slots[i].rva = (u32)(g_rpPlace[i ? RP_VT_IN_PLACE : RP_VT_REPARENT] + 8 * TOOL_SLOT - (u64)g_exe);
+        g_rt.slots[i].orig = g_rpPlace[i ? RP_THUNK_IN_PLACE : RP_THUNK_REPARENT];
     }
-
     /* the slots it changes must hold their original values */
     for (i = 0; i < NUM_SLOTS; i++) {
         const u8 *f = g_exe + g_build->slots[i].rva;
         if (!IsReadable(f, 8) || *(volatile const u64 *)f != g_build->slots[i].orig) {
-            TReset(&reason);
-            TW(&reason, L"The program data it changes was already changed by something else (at ");
-            THex(&reason, (u64)f);
-            TW(&reason, L"). Another mod, or the same mod in another form, may be installed.");
-            NotApplied(reason.buf);
-            return;
+            TReset(reason);
+            TW(reason, L"The program data it changes was already changed by something else (at ");
+            THex(reason, (u64)f);
+            TW(reason, L"). Another mod, or the same mod in another form, may be installed.");
+            return 0;
         }
     }
-
-    /* the code and data this plugin depends on must be the original */
-    for (i = 0; i < g_build->numVerify; i++) {
-        const VerifyRegion *v = &g_build->verify[i];
-        const u8 *p = g_exe + v->rva;
-        if (!IsReadable(p, v->len) || Fnv1a64(p, v->len) != v->hash) {
-            TReset(&reason);
-            TW(&reason, L"The program code or data it relies on is different from what it expects (at ");
-            THex(&reason, (u64)p);
-            TW(&reason, L"). Another mod may have changed it.");
-            NotApplied(reason.buf);
-            return;
-        }
-    }
+    /* the code and data it depends on must be the original */
+    if (!RunChecks(&g_rpSet, g_rpPlace, reason)) return 0;
 
     /* the slots point to this DLL from now on: never let it be unloaded */
-    {
-        HMODULE pinned;
-        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
-                           (const wchar_t *)(void *)Install, &pinned);
-    }
+    Pin();
 
     /* the two slots, in the read-only data of the program (one page) */
     for (i = 0; i < NUM_SLOTS; i++) {
@@ -663,17 +1091,11 @@ static void Install(void)
         if (!hi || f + 8 > hi) hi = f + 8;
     }
     if (!VirtualProtect(lo, (size_t)(hi - lo), PAGE_READWRITE, &old)) {
-        DWORD err = GetLastError();
-        TReset(&reason);
-        TW(&reason, L"VirtualProtect on the program failed (error ");
-        TDec(&reason, err);
-        TW(&reason, L").");
-        NotApplied(reason.buf);
-        return;
+        ReasonError(reason, L"VirtualProtect on the program", GetLastError());
+        return 0;
     }
     for (i = 0; i < NUM_SLOTS; i++) *(volatile u64 *)(g_exe + g_build->slots[i].rva) = NewValue(i);
     VirtualProtect(lo, (size_t)(hi - lo), old, &tmp);
-    SetEnvironmentVariableW(APPLIED_ENV_VAR, L"1");
 
     TReset(&g_line);
     TW(&g_line, L"applied to ");
@@ -685,6 +1107,180 @@ static void Install(void)
     TW(&g_line, L"): Skeleton editor \"Reparent\" (Shift+S) and \"Reparent in place\" (Shift+Alt+S) give the new parent "
                 L"to every selected bone");
     LogText(g_line.buf);
+    return 1;
+}
+
+/* 2. Border colours: the section registration (a call) and four functions (their first instruction) */
+static const unsigned k_hookOrder[NUM_HOOKS] = {      /* the section registration last */
+    HOOK_REGISTER_BORDER, HOOK_ADD_BORDER_COLOR, HOOK_ADD_BORDER_COLOR4, HOOK_POST_CHANGE, HOOK_COLORS_SECTION };
+
+static int InstallBorders(Text *reason)
+{
+    unsigned i, k;
+    DWORD err = 0, old;
+
+    if (!FindPlaces(&g_bdSet, g_bdField, g_bdPlace, reason)) return 0;
+    /* the places it changes: the call that registers the GUI colours' section, the first instruction of four functions */
+    for (i = 0; i < NUM_HOOKS; i++) {
+        u8 *site = (u8 *)g_bdPlace[g_bdHook[i]];
+        g_rt.hooks[i].rva = (u32)(site - g_exe);
+        if (i == HOOK_COLORS_SECTION) {
+            s64 rel = (s64)(g_exe + RVA_RegisterPrefSection) - (s64)(site + 5);
+            g_rt.hooks[i].orig[0] = 0xE8;
+            for (k = 0; k < 4; k++) g_rt.hooks[i].orig[1 + k] = (u8)(rel >> (8 * k));
+        } else {
+            for (k = 0; k < 5; k++) g_rt.hooks[i].orig[k] = k_hookOrig[i][k];
+        }
+    }
+
+    /* before the GUI starts: the GUI colours service registers its section, then the borders are made */
+    if (*(void *volatile *)(g_exe + RVA_GuiColors) || *(volatile u32 *)(g_exe + RVA_BorderRegistry)) {
+        TReset(reason);
+        TW(reason, L"It was loaded after the editor had set up its GUI colours and borders, too late for them. "
+                   L"Use the msimg32.dll loader that comes with these plugins (or an ASI loader that loads plugins "
+                   L"before the program starts).");
+        return 0;
+    }
+    /* the places it changes must be untouched */
+    for (i = 0; i < NUM_HOOKS; i++) {
+        const u8 *site = g_exe + g_build->hooks[i].rva;
+        unsigned same = 1;
+        if (!IsReadable(site, 5)) { ReasonChanged(reason, site); return 0; }
+        for (k = 0; k < 5; k++) if (site[k] != g_build->hooks[i].orig[k]) same = 0;
+        if (same) continue;
+        if ((site[0] == 0xE8 || site[0] == 0xE9) && IsOurStub(Rel32Target(site))) {
+            TReset(reason);
+            TW(reason, L"Another copy of this plugin already changed the program for them.");
+            return 0;
+        }
+        ReasonChanged(reason, site);
+        return 0;
+    }
+    /* the code and data it depends on must be the original */
+    if (!RunChecks(&g_bdSet, g_bdPlace, reason)) return 0;
+
+    /* jump stubs and trampolines within reach of the changed places */
+    g_stub = AllocNearProgram();
+    if (!g_stub) {
+        TReset(reason);
+        TW(reason, L"Could not reserve memory near the program code.");
+        return 0;
+    }
+    *(u32 *)g_stub = STUB_MAGIC;
+    *(u32 *)(g_stub + 4) = STUB_VERSION;
+    memcpy(g_stub + 8, MOD_NAME_A, sizeof(MOD_NAME_A));
+    for (i = 0; i < NUM_HOOKS; i++) {
+        WriteJumpStub(g_stub + STUB_JUMPS + 0x10 * i, HookFunction(i));
+        if (i == HOOK_COLORS_SECTION) continue;
+        /* trampoline: the function's first instruction, then on to the rest of it */
+        memcpy(TRAMP(i), g_build->hooks[i].orig, 5);
+        WriteJumpStub((u8 *)TRAMP(i) + 5, g_exe + g_build->hooks[i].rva + 5);
+    }
+    if (!VirtualProtect(g_stub, 0x1000, PAGE_EXECUTE_READ, &old)) {
+        err = GetLastError();
+        VirtualFree(g_stub, 0, MEM_RELEASE);
+        g_stub = 0;
+        ReasonError(reason, L"VirtualProtect", err);
+        return 0;
+    }
+    FlushInstructionCache(GetCurrentProcess(), g_stub, 0x1000);
+
+    /* the section's vtable: the editor's destructor and type, its "set defaults" followed by the borders */
+    g_vtbl[0] = ((void **)(void *)(g_exe + RVA_ColorPrefsVtbl))[0];
+    g_vtbl[1] = ((void **)(void *)(g_exe + RVA_ColorPrefsVtbl))[1];
+    g_vtbl[2] = (void *)BorderPrefs_SetDefaults;
+
+    /* the hooks live in this DLL: never let it be unloaded */
+    Pin();
+
+    for (k = 0; k < NUM_HOOKS; k++) {
+        u8 code[5], *site;
+        int ok;
+        i = k_hookOrder[k];
+        site = g_exe + g_build->hooks[i].rva;
+        ok = Rel32To(code, i == HOOK_COLORS_SECTION ? 0xE8 : 0xE9, site, g_stub + STUB_JUMPS + 0x10 * i);
+        err = 0;
+        if (!ok || !WriteCode(site, code, 5, &err)) {
+            unsigned j;
+            for (j = 0; j < k; j++)
+                WriteCode(g_exe + g_build->hooks[k_hookOrder[j]].rva, g_build->hooks[k_hookOrder[j]].orig, 5, &err);
+            VirtualFree(g_stub, 0, MEM_RELEASE);
+            g_stub = 0;
+            if (ok) ReasonError(reason, L"VirtualProtect on the program", err);
+            else {
+                TReset(reason);
+                TW(reason, L"Internal error: code at ");
+                THex(reason, (u64)site);
+                TW(reason, L" out of range.");
+            }
+            return 0;
+        }
+    }
+
+    TReset(&g_line);
+    TW(&g_line, L"applied to ");
+    TW(&g_line, g_exeFile);
+    TW(&g_line, L" (the call at ");
+    THex(&g_line, (u64)(g_exe + g_build->hooks[HOOK_COLORS_SECTION].rva));
+    TW(&g_line, L" and the functions at ");
+    for (k = 0, i = HOOK_REGISTER_BORDER; i < NUM_HOOKS; i++, k++) {
+        if (k) TW(&g_line, i + 1 == NUM_HOOKS ? L" and " : L", ");
+        THex(&g_line, (u64)(g_exe + g_build->hooks[i].rva));
+    }
+    TW(&g_line, L", stubs at ");
+    THex(&g_line, (u64)g_stub);
+    TW(&g_line, L"): GUI border colours in Preferences, section \"Skins/Custom/Borders\", kept in " BORDER_FILE_W);
+    LogText(g_line.buf);
+    return 1;
+}
+
+/* one log line per change not made, and one message box for all of them */
+static void NotApplied(const wchar_t *what, const wchar_t *reason)
+{
+    TReset(&g_line);
+    TW(&g_line, L"NOT APPLIED (");
+    TW(&g_line, what);
+    TW(&g_line, L"): ");
+    TW(&g_line, reason);
+    LogText(g_line.buf);
+
+    if (!g_box.len) {
+        TW(&g_box, g_selfFile);
+        TW(&g_box, L" could not make these changes to ");
+        TW(&g_box, g_exeFile);
+        TW(&g_box, L":");
+    }
+    TW(&g_box, L"\n\n");
+    TW(&g_box, what);
+    TW(&g_box, L": ");
+    TW(&g_box, reason);
+}
+
+static void Install(void)
+{
+    static wchar_t envBuf[8];
+    static Text reason;
+    int reparent, borders;
+
+    /* one copy per process */
+    if (GetEnvironmentVariableW(APPLIED_ENV_VAR, envBuf, 8)) {
+        LogText(L"already applied by another copy of this plugin, skipped");
+        return;
+    }
+    TReset(&g_box);
+    reparent = InstallReparent(&reason);
+    if (!reparent) NotApplied(L"Skeleton editor, Reparent with several bones selected", reason.buf);
+    borders = InstallBorders(&reason);
+    if (!borders) NotApplied(L"GUI border colours", reason.buf);
+    if (reparent || borders) SetEnvironmentVariableW(APPLIED_ENV_VAR, L"1");
+    if (g_box.len) {
+        TW(&g_box, reparent || borders ? L"\n\nThe program continues with the other change of this mod. "
+                                       : L"\n\nThe program continues without this mod. ");
+        TW(&g_box, L"Details are in the file ");
+        TW(&g_box, FileNamePart(g_logPath));
+        TW(&g_box, L" next to the program.");
+        ShowBox(g_box.buf);
+    }
 }
 
 /* ------------------------------------------------------------------------- */
@@ -693,8 +1289,6 @@ static void Install(void)
 
 BOOL WINAPI DllMain(HMODULE hinst, DWORD reason, void *reserved)
 {
-    const u8 *nt;
-    u32 ts, sizeOfImage, checksum;
     (void)reserved;
 
     if (reason != DLL_PROCESS_ATTACH) return 1;
@@ -712,58 +1306,36 @@ BOOL WINAPI DllMain(HMODULE hinst, DWORD reason, void *reserved)
     g_selfFile = FileNamePart(g_selfPath);
     BuildLogPath();
 
-    nt = g_exe + *(const u32 *)(g_exe + 0x3C);
-    ts = *(const u32 *)(nt + 8);
-    sizeOfImage = *(const u32 *)(nt + 24 + 56);
-    checksum = *(const u32 *)(nt + 24 + 64);
-
-    for (unsigned b = 0; b < NUM_BUILDS; b++) {
-        const ExeBuild *e = &g_builds[b];
-        if (ts == e->timeDateStamp && sizeOfImage == e->sizeOfImage && checksum == e->checkSum &&
-            (u64)g_exe == e->imageBase) {
-            g_build = e;
-            Install();
+    {
+        const u8 *nt = g_exe + *(const u32 *)(g_exe + 0x3C);
+        g_rt.sizeOfImage = *(const u32 *)(nt + 24 + 56);
+    }
+    switch (sig_program()) {
+    case SIG_PROGRAM_EDITOR:
+        if (!sig_image_init(g_exe)) {
+            TReset(&g_line);
+            TW(&g_line, L"NOT APPLIED: the code of ");
+            TW(&g_line, g_exeFile);
+            TW(&g_line, L" could not be read");
+            LogText(g_line.buf);
             return 1;
         }
-    }
-
-    if (StrEqNoCaseW(g_exeFile, EXE_NAME)) {
-        /* the editor, but not the build this plugin was made for */
-        static wchar_t warned[8];
-        TReset(&g_line);
-        TW(&g_line, L"NOT APPLIED: ");
-        TW(&g_line, g_exeFile);
-        TW(&g_line, L" (TimeDateStamp ");
-        THex(&g_line, ts);
-        TW(&g_line, L", SizeOfImage ");
-        THex(&g_line, sizeOfImage);
-        TW(&g_line, L") is not one of the original executables (builds of 7 June 2019 and 19 November 2026)");
-        LogText(g_line.buf);
-        if (!GetEnvironmentVariableW(L"SAM2017_ASI_WARNED", warned, 8)) {
-            SetEnvironmentVariableW(L"SAM2017_ASI_WARNED", L"1");
-            TReset(&g_box);
-            TW(&g_box, L"This ");
-            TW(&g_box, g_exeFile);
-            TW(&g_box, L" is not one of the original executables (builds of 7 June 2019 and 19 November 2026) "
-                       L"that the Sam2017 mod plugins (.asi) "
-                       L"were made for. If it is a patched exe from an earlier build of these mods, restore "
-                       L"the original one (Steam: Properties > Installed Files > Verify integrity of game "
-                       L"files): the plugins now make the same changes in memory.\n\n"
-                       L"The program continues without the mods.");
-            ShowBox(g_box.buf);
-        }
+        Install();
         return 1;
+    case SIG_PROGRAM_GAME:
+        /* the game (Sam2017_Unrestricted.exe) loading the same plugins folder */
+        TReset(&g_line);
+        TW(&g_line, L"nothing to do: ");
+        TW(&g_line, g_exeFile);
+        TW(&g_line, L" is the game, these changes are for the editor");
+        break;
+    default:
+        TReset(&g_line);
+        TW(&g_line, L"nothing to do: ");
+        TW(&g_line, g_exeFile);
+        TW(&g_line, L" is not Sam2017_SeriousEditor.exe");
+        break;
     }
-
-    /* e.g. the game (Sam2017_Unrestricted.exe) loading the same plugins folder */
-    TReset(&g_line);
-    TW(&g_line, L"nothing to do: ");
-    TW(&g_line, g_exeFile);
-    TW(&g_line, L" (TimeDateStamp ");
-    THex(&g_line, ts);
-    TW(&g_line, L", SizeOfImage ");
-    THex(&g_line, sizeOfImage);
-    TW(&g_line, L") is not a program this plugin knows");
     LogText(g_line.buf);
     return 1;
 }

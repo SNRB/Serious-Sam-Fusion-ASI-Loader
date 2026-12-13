@@ -318,21 +318,32 @@ static int ask(const char *answer, u64 factory, const char *const *sel, int n)
 }
 
 /* ---- tests ------------------------------------------------------------------------------------- */
+static int only_changes(int slots, int borders);
+static int hooks_in_place(void);
 static void test_install(void)
 {
     printf("[1] install\n");
     g_dllMain(g_plugin, 1, (void *)1);
     CHECK(log_has("] applied to Sam2017_SeriousEditor.exe (vtable slots 0x142622060 and 0x142622180): Skeleton editor "
                   "\"Reparent\" (Shift+S) and \"Reparent in place\" (Shift+Alt+S) give the new parent to every selected bone"),
-          "logged");
+          "logged: the reparent fix");
+    CHECK(log_has("] applied to Sam2017_SeriousEditor.exe (the call at 0x14167e671 and the functions at 0x141655ef0, 0x141655590, "
+                  "0x1416556f0 and 0x14167d940, stubs at 0x") &&
+          log_has("): GUI border colours in Preferences, section \"Skins/Custom/Borders\", kept in Sam2017_EditorToolsQOLpatches.prefs\r\n"),
+          "logged: the border colours");
     CHECK(g_boxes == 0, "no message box");
     CHECK(in_plugin(*(u64 *)SLOT_REPARENT) && in_plugin(*(u64 *)SLOT_IN_PLACE) && *(u64 *)SLOT_REPARENT != *(u64 *)SLOT_IN_PLACE,
           "slot 30 of both tools' vtables points to the plugin");
-    CHECK(only_slots_changed(), "nothing else in the program changed (%ld bytes, all in the two slots)", image_diff(0));
-    int wr = 0;
-    for (int i = 0; i < g_nprot; i++) if (g_prot[i].prot == 0x04 && g_prot[i].addr == SLOT_REPARENT) wr++;
-    CHECK(wr == 1 && g_nprot >= 2 && g_prot[g_nprot - 1].prot == 0x02, "made writable for the change and read-only again");
-    CHECK(g_pinned, "the plugin pinned itself (the slots point to it)");
+    CHECK(hooks_in_place(), "the colours' section registration (a call) and the four functions (their first instruction) go to the "
+                            "plugin, through its stubs");
+    CHECK(only_changes(1, 1), "nothing else in the program changed (%ld bytes, all in the two slots and the five places)", image_diff(0));
+    int wr = -1, ro = 0;
+    for (int i = 0; i < g_nprot; i++) {
+        if (g_prot[i].addr == SLOT_REPARENT && g_prot[i].prot == 0x04) wr = i;
+        if (wr >= 0 && i > wr && g_prot[i].addr == SLOT_REPARENT && g_prot[i].prot == 0x02) ro = 1;
+    }
+    CHECK(wr >= 0 && ro, "the slots' page made writable for the change and read-only again");
+    CHECK(g_pinned, "the plugin pinned itself (the slots and the hooks point to it)");
 }
 
 static BoneState g_orig[NB];
@@ -540,6 +551,7 @@ static void run_baseline(void)
           "the editor asks for ArmL only, and only ArmL gets the new parent");
 }
 
+static void run_borders(void);
 static void run_full(void)
 {
     test_install();
@@ -555,4 +567,5 @@ static void run_full(void)
     test_no_parent();
     test_cancel_and_none();
     test_in_place();
+    run_borders();
 }

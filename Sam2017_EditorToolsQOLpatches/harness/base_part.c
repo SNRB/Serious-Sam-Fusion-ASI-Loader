@@ -307,7 +307,16 @@ MSABI static void code_guard(const char *a, const char *b, const char *c, int d)
 {
     (void)a; (void)b; (void)c; (void)d;
     g_codeGuards++;
-    printf("  CODE GUARD from %p\n", __builtin_return_address(0));
+    printf("  CODE GUARD from %p", __builtin_return_address(0));
+    if (getenv("HARNESS_GUARD_STACK")) {
+        u64 *sp = (u64 *)__builtin_frame_address(0);
+        int n = 0;
+        printf(" (stack:");
+        for (int i = 0; i < 200 && n < 10; i++)
+            if (sp[i] >= EXE_BASE + 0x1000 && sp[i] < EXE_BASE + 0x1B54000) { printf(" %#lx", (unsigned long)sp[i]); n++; }
+        printf(")");
+    }
+    printf("\n");
 }
 
 static void install_memory_standins(void)

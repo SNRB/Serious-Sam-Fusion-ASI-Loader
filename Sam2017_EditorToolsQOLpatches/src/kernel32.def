@@ -3,6 +3,8 @@ EXPORTS
 CloseHandle
 CreateFileW
 DisableThreadLibraryCalls
+FlushInstructionCache
+GetCurrentProcess
 GetEnvironmentVariableW
 GetLastError
 GetModuleFileNameW
@@ -12,6 +14,8 @@ GetProcAddress
 LoadLibraryW
 OutputDebugStringW
 SetEnvironmentVariableW
+VirtualAlloc
+VirtualFree
 VirtualProtect
 VirtualQuery
 WriteFile

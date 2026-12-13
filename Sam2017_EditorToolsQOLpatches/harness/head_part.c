@@ -14,6 +14,14 @@
  *   - the editor's undo and redo.
  * The skeleton editor's window and its text dialog (0x141673DB0) are faked: the dialog records
  * what it was asked and answers with the test's text.
+ *
+ * GUI border colours (borders_part.c): the editor's preferences (0x1416360D0), its GUI colours
+ * service (0x14167E630: the section "Skins/Custom/Colors", and with the plugin its own), its GUI
+ * classes and its borders service (0x141690060, 0x1417161B0, 0x141655520), then the editor's own
+ * border registrations (the skin's borders, the tab bar, the tabs, the document panels), the
+ * colours' mdPostChange and "set defaults", and the writing of the preference modules
+ * (0x1416366C0). Faked: posting GUI messages, writing a .prefs file (recorded) and two type
+ * descriptions of the GUI classes (the meta types are not registered in this harness).
  */
 #define _GNU_SOURCE
 #include <math.h>

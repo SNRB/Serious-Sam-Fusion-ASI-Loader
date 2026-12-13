@@ -85,3 +85,36 @@
 0x3324000 0x3385000  # RVA of .pdata
 0x5CF9A1F6 0x6AFEF6E9  # TimeDateStamp of Sam2017_Unrestricted.exe (mode game)
 0x27FB000 0x2788000  # SizeOfImage of Sam2017_Unrestricted.exe (mode game)
+# GUI border colours (2026 addresses from the function matching; each checked by gen_expect.py in both builds)
+0x1416360D0 0x141675DD0  # makes the list of preference modules
+0x1432A7530 0x143308800  # the list of preference modules
+0x141635B30 0x141675830  # FindPrefSection
+0x1416366C0 0x1416763C0  # writes every preference module
+0x140B30D60 0x140B30A40  # writes a meta object to a file
+0x1432A5550 0x143306820  # the user data folder is known
+0x1432A56E0 0x1433069B0  # the user data folder
+0x14167E630 0x1416BE6B0  # the GUI colours service starts
+0x14167E671 0x1416BE6F1  # ...its call that registers "Skins/Custom/Colors"
+0x1432AB660 0x14330C930  # the GUI colours
+0x14167E8C0 0x1416BE940  # RegisterColor
+0x14167E800 0x1416BE880  # GetColor
+0x14167D940 0x1416BD9C0  # CGuiColorPreferences::mdPostChange
+0x14167DEA0 0x1416BDF20  # CGuiColorPreferences: set defaults
+0x142501168 0x142567378  # CGuiColorPreferences vtable
+0x141623C20 0x141663880  # posts a GUI message
+0x141655520 0x1416950C0  # the borders service starts
+0x1432A9600 0x14330A8D0  # the borders' handle
+0x141655EB0 0x141695A50  # GetBorderSides
+0x141655EF0 0x141695A90  # RegisterBorder
+0x141655590 0x141695130  # AddBorderColor
+0x1416556F0 0x141695290  # AddBorderColor4
+0x1416558A0 0x141695440  # the border drawing
+0x1416558C0 0x141695460  # a byte in it (the "reliedb" mode)
+0x1417F9B50 0x14183A070  # the skin's borders (Border.None, Border.Thin...)
+0x1417A43E0 0x1417E47F0  # Border.TabBar
+0x1417A4FD0 0x1417E53E0  # Border.TabItem_Active and _Inactive
+0x1415D052C 0x14161016C  # the document panels' start, from Borders.DocumentPanel on
+0x141690060 0x1416D00F0  # the GUI's interfaces start
+0x1417161B0 0x141756280  # the class "Interface.GuiRegister" is registered
+0x1432B61B0 0x143317480  # type global of the GUI register (stand-in in the harness)
+0x1432B61C0 0x143317490  # type global of its reference
