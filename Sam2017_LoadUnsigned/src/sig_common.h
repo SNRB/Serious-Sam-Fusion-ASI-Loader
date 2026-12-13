@@ -1,38 +1,45 @@
-/* sig_common.h - types for Sam2017_LoadUnsigned.asi */
+/* sig_common.h - types for Sam2017_LoadUnsigned.asi (2.2)
+ *
+ * Every patch site is located at run time by scanning the module's .text for a
+ * byte signature (so the plugin is not tied to a particular build/checksum).
+ * See patches.inc for the sites and Sam2017_LoadUnsigned.c for the scanner.
+ */
 #ifndef SIG_COMMON_H
 #define SIG_COMMON_H
 
 typedef unsigned char      u8;
+typedef unsigned short     u16;
 typedef unsigned int       u32;
 typedef unsigned long long u64;
 typedef signed int         i32;
 typedef signed long long   i64;
 typedef __WCHAR_TYPE__     wchar_t;
 
-/* One executable and the two spots where it refuses an asset for lacking a
-   sufficient (EDITOR) signature. Both are left running the whole signature
-   check; only the "reject" branch is redirected to the normal success path. */
-typedef struct Target {
-    const wchar_t *exeName;
-    u32 timeDateStamp, sizeOfImage;
+/* How each located instruction is modified. */
+enum {
+    PK_MAIN_JMP32 = 0, /* test r15d,r15d ; jne rel32  ->  jmp rel32 (same target) + NOPs */
+    PK_FLIP_JMP   = 1  /* je/jbe rel8 (74/76 xx) -> jmp rel8 (EB xx), same target        */
+};
 
-    /* main stream-credential check (CTStreamStack): the two instructions
-         test r15d,r15d ; jne <ok>       (r15 = a sufficient signature was found)
-       are replaced by an unconditional jump to that same <ok> label, so a
-       missing/insufficient signature is no longer turned into the errors
-       "'%1' isn't signed with sufficient credentials (%2)" and
-       "Stream is signed with insufficient credentials." */
-    u64 mainSite;                 /* at the "test r15d,r15d"            */
-    u8  mainExpect[9];            /* original 9 bytes                   */
-    u8  mainPatch[9];             /* jmp rel32 <ok> + NOP padding       */
+/* Which program a patch belongs to (matched by exe file name, not by build). */
+#define SCOPE_EDITOR 1u   /* Sam2017_SeriousEditor*.exe */
+#define SCOPE_GAME   2u   /* Sam2017_Unrestricted.exe   */
 
-    /* a second gate (a virtual verify on the current signature context) that
-       raises the same "insufficient credentials" error; its conditional
-       "proceed" branch (jbe) is made unconditional. 8-byte fingerprint
-       (add eax,-2 ; cmp eax,2 ; jbe) ends at the patched 2 bytes. */
-    u64 secSite;                  /* at the "jbe" (6 bytes of context precede it) */
-    u8  secExpect[8];             /* add eax,-2 ; cmp eax,2 ; jbe rel8   */
-    u8  secPatch[2];              /* jmp rel8 (same target)              */
-} Target;
+#define WC 0x100          /* wildcard marker for sig[] entries (>=0x100 = any byte) */
+
+/* A single code change, located by a .text signature. sig[] holds one entry per
+   byte: 0x00..0xFF is an exact byte, anything >= WC is a wildcard (a byte that
+   moves between builds - a RIP displacement, a call/jump target). A patch is
+   applied only if its signature matches EXACTLY ONE place; zero or several
+   matches count as "not found" and abort the whole plugin. */
+typedef struct Patch {
+    const wchar_t *name;
+    const u16     *sig;
+    u32            sigLen;
+    u32            patchOff;   /* offset of the modified instruction within a match */
+    u32            patchLen;   /* bytes the patch writes / flushes                  */
+    u8             kind;       /* PK_*                                              */
+    u8             scope;      /* SCOPE_EDITOR | SCOPE_GAME                          */
+} Patch;
 
 #endif

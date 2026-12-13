@@ -34,7 +34,13 @@ class FakePE:
 which, path = sys.argv[1], sys.argv[2]
 import os
 BIN = os.environ.get('SAM2017_BIN', '.')
-pe = PE(os.path.join(BIN, {'ed': 'Sam2017_SeriousEditor.exe', 'gm': 'Sam2017_Unrestricted.exe'}[which]))
+if which in ('ed26', 'gm26'):
+    BIN = os.environ.get('SAM2017_BIN_2026', '.')
+if which in ('ed26b', 'gm26b'):
+    BIN = os.environ.get('SAM2017_BIN_2026B', '.')
+pe = PE(os.path.join(BIN, {'ed': 'Sam2017_SeriousEditor.exe', 'gm': 'Sam2017_Unrestricted.exe',
+                           'ed26': 'Sam2017_SeriousEditor.exe', 'gm26': 'Sam2017_Unrestricted.exe',
+                           'ed26b': 'Sam2017_SeriousEditor.exe', 'gm26b': 'Sam2017_Unrestricted.exe'}[which]))
 qs, strs, genum = load(path)
 fp = FakePE(pe, qs, strs)
 ents = meta.parse_stream(fp, fp.base)
@@ -56,7 +62,8 @@ assert len(set(ids)) == len(ids)
 offs = sorted((mm['offset'], mm['name']) for mm in cls['members'])
 print('member offsets:', offs)
 # the rest must be identical to the original decode
-orig = meta.parse_stream(pe, {'ed': 0x142147d20, 'gm': 0x141596bb0}[which])
+orig = meta.parse_stream(pe, {'ed': 0x142147d20, 'gm': 0x141596bb0, 'ed26': 0x1421ab4c0, 'gm26': 0x14152e1b0,
+                              'ed26b': 0x1421ac4b0, 'gm26b': 0x14152f690}[which])
 assert len(orig) + 1 == len(ents)
 for a, b in zip(orig, ents[1:]):
     ka = {k: v for k, v in a.items() if k not in ('va', 'end', 'members', 'h18')}

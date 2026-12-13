@@ -248,7 +248,7 @@ static const char s_memId[]      = "6";
 
 #define ENUM_QWORDS   23
 #define MEMBER_QWORDS 12
-#define NEW_QWORDS    (STREAM_QWORDS + ENUM_QWORDS + MEMBER_QWORDS)
+#define NEW_QWORDS    (STREAM_QWORDS_MAX + ENUM_QWORDS + MEMBER_QWORDS)
 
 static u64 g_stream[NEW_QWORDS];
 static u64 g_enumType;              /* receives the CDataType * of the enum */

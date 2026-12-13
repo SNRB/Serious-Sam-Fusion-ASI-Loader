@@ -1,0 +1,86 @@
+# Addresses in harness.c: Sam2017_SeriousEditor.exe of 7 June 2019 -> Sam2017_Unrestricted.exe of 7 June 2019
+# (apply_map.py; built with HARNESS_GAME). Found by matching the editor's code with the game's (the same engine
+# code), function by function and through the code and data that refer to them.
+# The editor-only addresses (the command, its handler and shortcuts, the name getter, an allocator the game
+# does not have) are not listed: that code is left out of the game harness (HARNESS_GAME).
+0x140546DB0 0x140CEA620  # same function (by its callers) {'0x140cea620': 41}
+0x140548270 0x140CEBAE0  # same function
+0x14075ACF0 0x140BA3010  # same function
+0x14075AF20 0x140BA3240  # same function
+0x14075B0D0 0x140BA33F0  # same function
+0x14075B0D6 0x140BA33F6  # same function
+0x14075B260 0x140BA3580  # same function
+0x14075B281 0x140BA35A1  # same function
+0x14075B282 0x140BA35A2  # same function
+0x14075B430 0x140BA3750  # same function
+0x14075BBA0 0x140BA3EC0  # same function
+0x14075BFCD 0x140BA42ED  # same function
+0x14075BFD2 0x140BA42F2  # same function
+0x14075BFF0 0x140BA4310  # same function
+0x14075C060 0x140BA4380  # same function
+0x140788080 0x140C91370  # ren_bFreezeVisibility's "freeze now" step (same code)
+0x1407A7650 0x140CF6C00  # same function
+0x140B20580 0x140DB0010  # same function
+0x140B20A00 0x140DB06E0  # same function
+0x140B20E30 0x140DB0B10  # same function
+0x140B20EF0 0x140DB0BD0  # same function
+0x140B21260 0x140DB0EE0  # same function
+0x140B21360 0x140DB0FE0  # same function
+0x140B21690 0x140DB1310  # same function (by its callers) {'0x140db1310': 1750}
+0x140B216A0 0x140DB1320  # same function
+0x140B217A0 0x140DB1420  # same function
+0x140B219D0 0x140DB1650  # same function
+0x140B21BC0 0x140DB1840  # same function
+0x140B25C50 0x140DB5650  # same function
+0x140B25F30 0x140DB5930  # same function
+0x140B27910 0x140DB7210  # same function
+0x140B2A9F0 0x140DB99A0  # same function (by its callers) {'0x140db99a0': 288}
+0x140B2AA10 0x140DB99C0  # same function
+0x140B2E3E0 0x140DC4D30  # same function
+0x140B33160 0x140E077B0  # same function
+0x140B417E0 0x140E10120  # same function
+0x140B56420 0x140DBF680  # same function
+0x140B572E0 0x140DC0520  # same function
+0x140B577F0 0x140DC0A30  # same function
+0x140B589C0 0x140DC1C00  # same function
+0x140B5A240 0x140DC7770  # same function
+0x140B5A2A0 0x140DC77D0  # same function
+0x140B5ADB0 0x140DC82E0  # same function
+0x140B5B070 0x140DC85A0  # same function
+0x140B5B390 0x140DC88D0  # same function (by its callers) {'0x140dc88d0': 105}
+0x140B5B6A0 0x140DC8BE0  # same function
+0x140B5BA80 0x140DC8FC0  # same function
+0x140B5FDE0 0x140DDA9B0  # same function
+0x140B63C50 0x140DE57C0  # same function
+0x140B6A720 0x140DF3150  # same function
+0x140B6A72B 0x140DF315B  # same function
+0x140B730F0 0x140E41CA0  # same function (by its callers) {'0x140e41ca0': 1}
+0x141C56C98 0x14181F8C8  # data data votes 1
+0x141EE3410 0x141A11730  # data data votes 1
+0x141EFB2D8 0x0  # res_bSaveInTextFormat: no code in the game reads it (not declared there)
+0x142903E28 0x141D06898  # data data votes 13
+0x1429709A8 0x141D4A458  # data data votes 49
+0x142A32688 0x141D70458  # data data votes 217
+0x142A72FD8 0x141DCB238  # data data votes 7
+0x142AB9874 0x141E14804  # data data votes 1
+0x142AC5C50 0x141DFB3A0  # data data votes 1
+0x142AE59D0 0x141E186B0  # data data votes 2
+0x142AE7DF0 0x141E3BD20  # ren_bFreezeVisibility (read by the same code, 18 references)
+0x1431DD2C0 0x141E6C160  # data data votes 136
+0x1431DD4E0 0x141EEE5B8  # data data votes 22
+0x1431DD4F8 0x141EEE5D0  # data data votes 19
+0x1431DD850 0x141E6C288  # data data votes 2
+0x1431DE4C8 0x141E6CF28  # data data votes 1
+0x1431DE960 0x141EEDBB0  # md_bReportReadStats (read by the same check in the metadata loading report)
+0x1431E4800 0x141EEE568  # data data votes 13
+0x143278EAC 0x0  # prj_bAllowLevelChangeInEditor: editor only (not declared in the game)
+0x143279248 0x141D87F48  # data data votes 1
+0x143289A70 0x141DA0140  # data data votes 1
+0x143524000 0x142757000  # .tls (the game's TLS template)
+0x1B54000 0x1276000  # RVA of .rdata
+0x286A000 0x1C99000  # RVA of .data
+0x3324000 0x25FB000  # RVA of .pdata
+0x140B2E620 0x140DFD5B0  # same function: the type reference resolver (lazy lookup by name)
+0x1411929B8 0x1404088D8  # same function: the game declarations that declare DecapitatorGripMode (src/exe_expect.h)
+0x14229AD30 0x1414FAB20  # their table (starts with the type DecapitatorGripMode)
+0x140B916E0 0x140E0E1F0  # same function: stores the default values of a module's cvars (end of a module's initialization)

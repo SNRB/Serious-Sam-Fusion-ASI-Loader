@@ -363,11 +363,11 @@ int main(int argc, char **argv)
     /* --- meta data stream ------------------------------------------------- */
     if (argc >= 3) {
         FILE *in = fopen(argv[1], "rb");
-        u64 src[STREAM_QWORDS];
+        static u64 src[STREAM_QWORDS_MAX];
         if (!in || fread(src, 8, STREAM_QWORDS, in) != STREAM_QWORDS) { printf("cannot read %s\n", argv[1]); return 2; }
         fclose(in);
         u32 nq = BuildStream(src);
-        CHECK(nq == NEW_QWORDS, "stream qwords %u", nq);
+        CHECK(nq == STREAM_QWORDS + ENUM_QWORDS + MEMBER_QWORDS, "stream qwords %u", nq);
         FILE *out = fopen(argv[2], "wb");
         fwrite(g_stream, 8, nq, out);
         /* the addresses of our strings, for the decoder */

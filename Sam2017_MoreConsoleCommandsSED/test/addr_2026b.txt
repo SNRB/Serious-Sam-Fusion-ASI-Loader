@@ -1,0 +1,64 @@
+# Addresses in harness26.c: Sam2017_SeriousEditor.exe of 19 November 2026 -> 27 November 2026 (apply_map.py).
+# Found by matching the code of the two builds function by function (port27.py of _PortTools); harness26b.c is
+# harness26.c with these numbers replaced.
+0x140160FE8 0x140161018  # exact
+0x1405368E5 0x140537235  # exact
+0x140546BB0 0x1405474F0  # refs(41)
+0x140548070 0x1405489B0  # exact
+0x1407A74A0 0x1407A79C0  # exact
+0x140B20290 0x140B20A70  # exact
+0x140B20710 0x140B20EF0  # exact
+0x140B20B40 0x140B21320  # exact
+0x140B20C00 0x140B213E0  # exact
+0x140B20E00 0x140B215E0  # exact
+0x140B20F70 0x140B21750  # exact
+0x140B21070 0x140B21850  # exact
+0x140B213A0 0x140B21B80  # refs(4331)
+0x140B213B0 0x140B21B90  # exact
+0x140B214B0 0x140B21C90  # exact
+0x140B216E0 0x140B21EC0  # exact
+0x140B218D0 0x140B220B0  # exact
+0x140B25940 0x140B26140  # exact
+0x140B27620 0x140B27E00  # exact
+0x140B2A700 0x140B2AEE0  # refs(1939)
+0x140B2A720 0x140B2AF00  # exact
+0x140B2E330 0x140B2EB10  # exact
+0x140B32E40 0x140B33670  # exact
+0x140B416C0 0x140B41CF0  # exact
+0x140B56440 0x140B569B0  # exact
+0x140B57300 0x140B57870  # exact
+0x140B57810 0x140B57D80  # exact
+0x140B589D0 0x140B58F40  # exact
+0x140B5A250 0x140B5A7C0  # exact
+0x140B5A2B0 0x140B5A820  # exact
+0x140B5ADC0 0x140B5B330  # exact
+0x140B5B080 0x140B5B5F0  # exact
+0x140B5B3B0 0x140B5B910  # refs(175)
+0x140B5B6C0 0x140B5BC20  # exact
+0x140B5BAA0 0x140B5C000  # exact
+0x140B63C80 0x140B641E0  # exact
+0x140B6A8D0 0x140B6ACB0  # exact
+0x140B732E0 0x140B73660  # refs(13)
+0x140B915F0 0x140B91BF0  # exact
+0x140BDD058 0x140BDD7E8  # exact
+0x1411CC448 0x1411CCAC8  # exact
+0x14164FA10 0x14164FBF0  # exact
+0x14164FAE0 0x14164FCC0  # exact
+0x1416B4170 0x1416B4160  # exact
+0x141724B81 0x141724A31  # exact
+0x141C96DB8 0x141C97DC8  # votes(1)
+0x141F240A0 0x141F250F0  # votes(1)
+0x1422FEB30 0x1422FFB10  # votes(1)
+0x1429D9938 0x1429DA938  # votes(52)
+0x142A112D8 0x142A122D8  # votes(9)
+0x14323E780 0x14323F780  # votes(154), uninitialized
+0x14323ED10 0x14323FD10  # votes(3), uninitialized
+0x14323F9B0 0x1432409B0  # votes(5), uninitialized
+0x143245CC0 0x143246CC0  # votes(13), uninitialized
+0x14330C278 0x14330D278  # votes(1), uninitialized
+0x143588000 0x143589000  # neighbours(+0x1000)
+0x140787ED0 0x1407883D0  # the reader of ren_bFreezeVisibility (a leaf function): found by its reference and the code after it
+0x140B732E3 0x140B73663  # the member name getter + 3 (a leaf function, as in gen_expect.py)
+0x1B94000 0x1B95000  # RVA of .rdata
+0x28D3000 0x28D4000  # RVA of .data
+0x3385000 0x3386000  # RVA of .pdata

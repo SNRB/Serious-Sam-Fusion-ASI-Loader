@@ -1,0 +1,59 @@
+# Addresses in harness_game26.c: Sam2017_Unrestricted.exe of 19 November 2026 -> 27 November 2026 (apply_map.py).
+# Found like addr_2026b.txt; the editor-only addresses (left out of the game harness by HARNESS_GAME) are not mapped.
+0x140160FE8 0x140160EE8  # exact
+0x1404087D8 0x1404086D8  # exact
+0x1405368E5 0x140536D25  # exact
+0x140B20E00 0x140B21030  # exact
+0x140B732E3 0x140B73883  # exact
+0x140BDD058 0x140BDD668  # exact
+0x140C50F30 0x140C514D0  # refs(41)
+0x140C523F0 0x140C52990  # exact
+0x140C5D520 0x140C5DAB0  # exact
+0x140D168B0 0x140D16DE0  # exact
+0x140D16F50 0x140D174A0  # exact
+0x140D17380 0x140D178D0  # exact
+0x140D17440 0x140D17990  # exact
+0x140D17720 0x140D17C70  # exact
+0x140D17820 0x140D17D70  # exact
+0x140D17B50 0x140D180A0  # refs(1919)
+0x140D17B60 0x140D180B0  # exact
+0x140D17C60 0x140D181B0  # exact
+0x140D17E90 0x140D183E0  # exact
+0x140D18080 0x140D185D0  # exact
+0x140D1BE70 0x140D1C3C0  # exact
+0x140D1DA50 0x140D1DFA0  # exact
+0x140D201E0 0x140D20730  # refs(299)
+0x140D20200 0x140D20750  # exact
+0x140D25FA0 0x140D263F0  # exact
+0x140D26E40 0x140D27290  # exact
+0x140D27350 0x140D277A0  # exact
+0x140D28510 0x140D28960  # exact
+0x140D2E020 0x140D2E480  # exact
+0x140D2E080 0x140D2E4E0  # exact
+0x140D2EB90 0x140D2EFF0  # exact
+0x140D2EE50 0x140D2F2B0  # exact
+0x140D2F170 0x140D2F5D0  # refs(105)
+0x140D2F480 0x140D2F8E0  # exact
+0x140D2F860 0x140D2FCC0  # exact
+0x140D4AF10 0x140D4B350  # exact
+0x140D58530 0x140D58950  # exact
+0x140D62970 0x140D62DC0  # exact
+0x140D6CB00 0x140D6CF60  # exact
+0x140D73360 0x140D73850  # exact
+0x140D75270 0x140D75770  # exact
+0x140DA4700 0x140DA4C10  # refs(1)
+0x1414922D0 0x141493800  # votes(1)
+0x14164FA10 0x141650F50  # neighbours(+0x1540)
+0x141680F78 0x1416824D8  # neighbours(+0x1560)
+0x141724B81 0x141726221  # found (6225 hit(s), +0x0 from the prediction)
+0x1417A5838 0x1417A6E18  # votes(1)
+0x141998060 0x141999570  # votes(1)
+0x141CEF4C8 0x141CF04C8  # votes(49)
+0x141E06E00 0x141E07E00  # votes(136), uninitialized
+0x141E06F28 0x141E07F28  # votes(2), uninitialized
+0x141E891D8 0x141E8A1D8  # votes(13), uninitialized
+0x1426E4000 0x1426E5000  # neighbours(+0x1000)
+0x140BF7BA0 0x140BF8190  # the reader of ren_bFreezeVisibility (a leaf function): found by its reference and the code after it
+0x120C000 0x120D000  # RVA of .rdata
+0x1C40000 0x1C41000  # RVA of .data
+0x2595000 0x2596000  # RVA of .pdata

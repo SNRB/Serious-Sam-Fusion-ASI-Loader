@@ -2,8 +2,11 @@
  * Sam2017_MultiSpawnerOrder.asi
  * ---------------------------------------------------------------------------
  * Adds a "Template order method" drop-down to the Multi spawner entity
- * (CMultiSpawnerProperties) of Serious Sam Fusion 2017, build of 7 June 2019:
+ * (CMultiSpawnerProperties) of Serious Sam Fusion 2017:
  *     Sam2017_SeriousEditor.exe  and  Sam2017_Unrestricted.exe
+ * (any build whose code and type descriptions are the same where it works as
+ * in the builds of 7 June 2019, 19 November 2026 and 27 November 2026: it finds
+ * what it uses in the running program - see "Finding its places" below).
  *
  *   Default            - unchanged: "Randomize template order" decides, exactly
  *                        as before (so existing levels behave the same).
@@ -18,7 +21,9 @@
  *
  * How it works (all in memory, the .exe files are not modified):
  *   1. The Multi spawner's type description (meta data stream) is copied and
- *      registered instead of the original, with
+ *      registered instead of the original (only the call of its registration
+ *      goes to the plugin: the original stays where it is, so the other
+ *      plugins of the set still read it), with
  *        - a new enum type ETemplateOrderMethod,
  *        - a new member  ep_etomTemplateOrderMethod at offset 0x94 (that is
  *          4 bytes of padding at the end of the 0x98-byte object),
@@ -30,6 +35,17 @@
  *      to hold the per-run seed of the "full random" methods.
  *   4. CMultiSpawnerProperties' virtual GetTemplate(iSlot, ctMax, ulDiff)
  *      (vtable + 0x130) is replaced; for "Default" it calls the original.
+ *
+ * Finding its places (no build is known by number, nothing is at a fixed
+ * address): the functions it calls, the vtables it reads and the four places
+ * it changes are found by patterns of the code (sigs.h, made by
+ * tools/gen_sigs.py from the six known builds), and the functions it calls or
+ * changes must be the same code as there (their hashes, with the addresses
+ * that differ between builds left out). CMultiSpawnerProperties, its stream
+ * and the static initializer that registers it, its members and the members it
+ * reads of the other classes are read from the program's own type
+ * descriptions, and checked to be as it expects. If anything is missing or
+ * different, it changes nothing and says so in one message box.
  *
  * Needs an ASI loader that loads plugins when the program starts, before the
  * engine registers its types (the msimg32.dll loader of the Sam2017 mods).
@@ -98,9 +114,11 @@ int memcmp(const void *a, const void *b, u64 n)
 }
 int _fltused = 0;
 
-static const Target g_targets[] = {
-#include "targets.inc"
-};
+#define SIG_MAX_PATTERNS 32
+#define SIG_MAX_BYTES 1024
+#include "sam2017_sig.h"
+#include "sam2017_meta.h"
+#include "sigs.h"
 
 /* ------------------------------------------------------------------------- */
 /* small helpers                                                             */
@@ -138,17 +156,6 @@ static void wcatdec(wchar_t *d, u32 cap, u64 v)
     b[i] = 0;
     do { b[--i] = (wchar_t)(L'0' + v % 10); v /= 10; } while (v);
     wcat(d, cap, b + i);
-}
-
-static int wieq(const wchar_t *a, const wchar_t *b)
-{
-    for (;; a++, b++) {
-        wchar_t x = *a, y = *b;
-        if (x >= L'A' && x <= L'Z') x += 32;
-        if (y >= L'A' && y <= L'Z') y += 32;
-        if (x != y) return 0;
-        if (!x) return 1;
-    }
 }
 
 /* ------------------------------------------------------------------------- */
@@ -210,12 +217,6 @@ static void Message(const wchar_t *text)
 /* ------------------------------------------------------------------------- */
 /* patching                                                                  */
 /* ------------------------------------------------------------------------- */
-static u64 Fnv1a64(const u8 *p, u64 n)
-{
-    u64 h = 0xcbf29ce484222325ULL;
-    while (n--) { h ^= *p++; h *= 0x100000001b3ULL; }
-    return h;
-}
 
 static int Patch(u64 addr, const void *bytes, u32 n, u32 prot)
 {
@@ -287,6 +288,64 @@ static void FailMsg(const wchar_t *why, u64 addr)
     Message(m);
 }
 
+static void Incompatible(const wchar_t *what, const char *detail)
+{
+    static wchar_t m[512];
+    m[0] = 0;
+    wcat(m, 512, L"this version of the program is not compatible with it: ");
+    wcat(m, 512, what);
+    if (detail) {
+        wcat(m, 512, L" (");
+        u32 n = wlen(m);
+        while (*detail && n + 2 < 512) m[n++] = (wchar_t)*detail++;
+        m[n] = 0;
+        wcat(m, 512, L")");
+    }
+    wcat(m, 512, L". The program may have been updated; the plugin needs an update for it");
+    FailMsg(m, 0);
+}
+
+/* the members it reads, by name: they must be where its code expects them */
+typedef struct { const char *cls, *mem; u32 off; } MemberAt;
+static const MemberAt kMembers[] = {
+    { "CEntityProperties", "ep_penEntity", 0x08 },
+    { "CMultiSpawnerEntity", "en_henSpawner", 0x5c },
+    { "CMultiSpawnerProperties", "ep_pepSpawner", 0x80 },
+    { "CMultiSpawnerProperties", "ep_hstpTemplateProvider", 0x88 },
+    { "CMultiSpawnerProperties", "ep_bRandomizeTemplateOrder", 0x8c },
+    { "CMultiSpawnerProperties", "ep_fRndBase", 0x90 },
+    { "CWeightedSpawnTemplate", "wst_hepTemplate", 0x00 },
+    { "CWeightedSpawnTemplate", "wst_pepTemplateCopy", 0x08 },
+    { "CWeightedSpawnTemplate", "wst_ctSpawnWeight", 0x10 },
+    { "CWeightedSpawnTemplate", "wst_ulDifficultyFlags", 0x14 },
+    { "CSpawnTemplateProvider", "stp_cwstTemplates", 0x00 },
+};
+
+/* the classes derived from one of them must leave its free 4 bytes (lo..lo+3) free: no member there */
+static u32 g_freeAt, g_overlap;
+static void CheckFree(const MetaQ *c, void *ctx)
+{
+    (void)ctx;
+    u32 n = meta_class_members(c);
+    const MetaQ *m = meta_member_first(c);
+    if (meta_class_size(c) < g_freeAt + 4) g_overlap = 1;
+    for (u32 i = 0; i < n; i++, m = meta_member_next(m)) {
+        u32 o = meta_member_offset(m);
+        if (o > g_freeAt - 8 && o < g_freeAt + 4 && !(o + 4 <= g_freeAt)) g_overlap = 1;
+    }
+}
+/* the class named so: of size size, with no member in [at, at + 4), and no class derived from it either */
+static int FreeIn(const char *cls, u32 size, u32 at)
+{
+    const MetaQ *c = meta_class(cls);
+    if (!c || meta_class_size(c) != size) return 0;
+    g_freeAt = at;
+    g_overlap = 0;
+    CheckFree(c, 0);
+    if (meta_derived(cls, CheckFree, 0, 400) < 0) return 0;
+    return !g_overlap;
+}
+
 static void Apply(void)
 {
     u8 *exe = (u8 *)GetModuleHandleW(0);
@@ -297,55 +356,94 @@ static void Apply(void)
     wchar_t exePath[520];
     exePath[0] = 0;
     GetModuleFileNameW(0, exePath, 520);
-    const wchar_t *exeName = exePath;
-    for (const wchar_t *p = exePath; *p; p++)
-        if (*p == L'\\' || *p == L'/') exeName = p + 1;
 
     Log(L"Sam2017 mods - Multi spawner template order methods\n");
     Log(L"program: "); Log(exePath);
     LogHex(L"\nTimeDateStamp ", ts); LogHex(L", SizeOfImage ", soi);
     LogHex(L", base ", (u64)exe); Log(L"\n");
 
-    const Target *T = 0;
-    for (u32 i = 0; i < sizeof(g_targets) / sizeof(g_targets[0]); i++)
-        if (g_targets[i].timeDateStamp == ts && g_targets[i].sizeOfImage == soi) T = &g_targets[i];
-    if (!T) {
-        for (u32 i = 0; i < sizeof(g_targets) / sizeof(g_targets[0]); i++) {
-            if (wieq(exeName, g_targets[i].exeName)) {
-                static wchar_t m[1024];
-                m[0] = 0;
-                wcat(m, 1024, exeName);
-                wcat(m, 1024, L" is not the original executable of 7 June 2019 that ");
-                wcat(m, 1024, g_plugName);
-                wcat(m, 1024, L" was made for. If it is a patched exe, restore the original one "
-                              L"(Steam: Properties > Installed Files > Verify integrity of game files).\n\n"
-                              L"The program continues without this mod.");
-                Log(L"NOT APPLIED: unknown build of a supported program\n");
-                Message(m);
-                return;
-            }
-        }
-        Log(L"nothing to do: not a program this plugin knows\n");
+    /* only the editor and the game */
+    if (sig_program() == SIG_PROGRAM_OTHER) {
+        Log(L"nothing to do: not Sam2017_SeriousEditor.exe or Sam2017_Unrestricted.exe\n");
         return;
     }
-    if ((u64)exe != 0x140000000ULL) { FailMsg(L"unexpected image base", (u64)exe); return; }
+    /* another copy of this plugin did it already in this process */
+    wchar_t var[64], tmp[4];
+    var[0] = 0;
+    wcat(var, 64, L"SAM2017_MSO_APPLIED_");
+    wcatdec(var, 64, GetCurrentProcessId());
+    if (GetEnvironmentVariableW(var, tmp, 4)) {
+        Log(L"already applied by another copy of this plugin, skipped\n");
+        return;
+    }
 
-    /* --- checks -------------------------------------------------------- */
-    const u8 *si = (const u8 *)T->staticInit;
-    if (memcmp(si, T->staticInitBytes, 21) != 0) {
-        /* our own patch (mov rcx,imm64 / mov rax,imm64 / jmp rax): another copy of this plugin */
-        if (si[0] == 0x48 && si[1] == 0xB9 && si[10] == 0x48 && si[11] == 0xB8 && si[20] == 0xFF &&
-            si[21] == 0xE0 && *(const u64 *)(si + 12) == T->RegisterMetaData) {
-            Log(L"already applied by another copy of this plugin, skipped\n");
+    /* --- its places ------------------------------------------------------- */
+    static Target TT;
+    Target *T = &TT;
+    static u64 v[PLACE_COUNT];
+    if (!sig_image_init(exe) || !sig_scan(g_sigPatterns, SIG_NUM_PATTERNS, g_sigSymbols, SIG_NUM_SYMBOLS)) {
+        FailMsg(L"its code could not be read", (u64)exe);
+        return;
+    }
+    for (u32 i = 0; i < SIG_NUM_SYMBOLS; i++) {
+        unsigned long long x = 0;
+        unsigned int n = 0;
+        if (!sig_value(g_sigPatterns, &g_sigSymbols[i], &x, &n)) {
+            Incompatible(n ? L"a place it uses was found more than once" : L"a place it uses was not found",
+                         g_sigSymbols[i].name);
             return;
         }
-        FailMsg(L"the program code it relies on is different from what it expects. "
-                L"Another mod may have changed it", T->staticInit);
+        v[i] = (u64)x;
+    }
+    {
+        unsigned int bad = 0, many = 0;
+        if (!sig_derive(g_sigDerived, SIG_NUM_DERIVED, SIG_NUM_SYMBOLS, (unsigned long long *)v, &bad, &many)) {
+            Incompatible(L"a place it uses was not found", g_sigDerived[bad].name);
+            return;
+        }
+    }
+    T->RegisterMetaData = v[PLACE_RegisterMetaData];
+    T->HandleToPtr = v[PLACE_HandleToPtr];
+    T->PtrToHandle = v[PLACE_PtrToHandle];
+    T->Warn = v[PLACE_Warn];
+    T->WarnStr = v[PLACE_WarnStr];
+    T->origGetTemplate = v[PLACE_OrigGetTemplate];
+    T->mspVtable = v[PLACE_MspVtable];
+    T->mseVtable = v[PLACE_MseVtable];
+    T->spawnerVtable = v[PLACE_SpawnerVtable];
+    T->ctorInplace = v[PLACE_CtorInplace];
+    T->ctorNew = v[PLACE_CtorNew];
+    T->ctorArray = v[PLACE_CtorArray];
+    T->spawnerCtorTail = v[PLACE_SpawnerCtorTail];
+
+    /* the type descriptions: CMultiSpawnerProperties, its stream and the static initializer that registers it */
+    if (!meta_init((const unsigned char *)T->RegisterMetaData)) { Incompatible(L"its type descriptions were not found", 0); return; }
+    const MetaQ *cls = meta_class("CMultiSpawnerProperties"), *st, *en;
+    const unsigned char *site;
+    if (!cls || !meta_stream_of(cls, &st, &en, &site)) { Incompatible(L"a type description it uses was not found", "CMultiSpawnerProperties"); return; }
+    const MetaQ *boolRec = meta_member(cls, "ep_bRandomizeTemplateOrder"), *rnd = meta_member(cls, "ep_fRndBase");
+    T->stream = (u64)st;
+    T->staticInit = (u64)site - 11;
+    T->classGlobal = meta_class_global(cls);
+    g_lay.streamQwords = (u32)(en - st) + 1;
+    g_lay.idxFormat = (u32)(cls - st) + 4;
+    g_lay.idxNMembers = (u32)(cls - st) + 12;
+    g_lay.idxInsert = rnd ? (u32)(rnd - st) : 0;
+    g_lay.idxBoolRec = boolRec ? (u32)(boolRec - st) : 0;
+    LogHex(L"  stream ", T->stream); Log(L" ("); wcatdec(g_log, 8192, STREAM_QWORDS); Log(L" qwords, format at ");
+    wcatdec(g_log, 8192, IDX_FORMAT); Log(L", BOOL record at "); wcatdec(g_log, 8192, IDX_BOOLREC);
+    Log(L", insert at "); wcatdec(g_log, 8192, IDX_INSERT); LogHex(L"), static initializer ", T->staticInit); Log(L"\n");
+
+    /* --- checks: nothing is changed unless all of them hold --------------- */
+    const u8 *si = (const u8 *)T->staticInit;
+    if (si[0] != 0x48 || si[1] != 0x83 || si[2] != 0xec || si[3] != 0x28 || si[4] != 0x48 || si[5] != 0x8d || si[6] != 0x0d ||
+        si[11] != 0xe8 || si[16] != 0x48 || si[17] != 0x83 || si[18] != 0xc4 || si[19] != 0x28 || si[20] != 0xc3 ||
+        T->staticInit + 16 + (i64)*(const i32 *)(si + 12) != T->RegisterMetaData) {
+        FailMsg(L"the program code it changes (the registration of the Multi spawner type) is different from what it "
+                L"expects. Another mod may have changed it", T->staticInit);
         return;
     }
-    for (u32 i = 21; i < 32; i++)
-        if (si[i] != 0xCC) { FailMsg(L"unexpected program code", T->staticInit + i); return; }
-
+    if (!T->classGlobal || !sig_in_image((const void *)T->classGlobal)) { Incompatible(L"a type description it uses is different", "CMultiSpawnerProperties"); return; }
     if (*(u64 *)T->classGlobal != 0) {
         static wchar_t m[1024];
         m[0] = 0;
@@ -358,16 +456,22 @@ static void Apply(void)
         Message(m);
         return;
     }
-
-    if (Fnv1a64((const u8 *)T->stream, STREAM_QWORDS * 8) != T->streamHash) {
-        FailMsg(L"the Multi spawner meta data is different from what it expects", T->stream);
+    const u64 *src = (const u64 *)T->stream;
+    if (STREAM_QWORDS > STREAM_QWORDS_MAX || !boolRec || !rnd || src[IDX_FORMAT] != 5 || src[IDX_NMEMBERS] != 4 ||
+        src[IDX_BOOLREC] != 1 || !meta_name_is(src[IDX_BOOLREC + 1], "BOOL") || src[IDX_BOOLREC + 2] != 3 ||
+        src[IDX_BOOLREC + 7] != 0x8c || !meta_name_is(src[IDX_BOOLREC + 6], "") || meta_member_next(boolRec) != rnd ||
+        src[STREAM_QWORDS - 1] != ~0ULL || meta_member(cls, "ep_etomTemplateOrderMethod") ||
+        meta_record(1, 1, "ETemplateOrderMethod", 0)) {
+        Incompatible(L"the Multi spawner is described differently", "CMultiSpawnerProperties");
         return;
     }
-    const u64 *src = (const u64 *)T->stream;
-    if (src[IDX_FORMAT] != 5 || src[IDX_NMEMBERS] != 4 || src[IDX_BOOLREC] != 1 ||
-        src[IDX_BOOLREC + 2] != 3 || src[IDX_BOOLREC + 7] != 0x8c || src[STREAM_QWORDS - 1] != ~0ULL) {
-        FailMsg(L"unexpected meta data layout", T->stream);
+    if (!FreeIn("CMultiSpawnerProperties", MEMBER_OFFSET + 4, MEMBER_OFFSET) || !FreeIn("CSpawnerEntity", SEED_OFFSET + 4, SEED_OFFSET)) {
+        Incompatible(L"a class it adds data to has other data where it keeps it", "CMultiSpawnerProperties / CSpawnerEntity");
         return;
+    }
+    for (u32 i = 0; i < sizeof(kMembers) / sizeof(kMembers[0]); i++) {
+        const MetaQ *c = meta_class(kMembers[i].cls), *m = c ? meta_member(c, kMembers[i].mem) : 0;
+        if (!m || meta_member_offset(m) != kMembers[i].off) { Incompatible(L"a member it reads is elsewhere", kMembers[i].mem); return; }
     }
 
     static const u8 mov8c[11] = {0x48, 0xC7, 0x83, 0x8C, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00};
@@ -379,14 +483,15 @@ static void Apply(void)
     if (memcmp((void *)T->spawnerCtorTail, tail, 6)) { FailMsg(L"the program code it changes was already changed by something else", T->spawnerCtorTail); return; }
 
     u64 slot = T->mspVtable + 0x130;
-    if (*(u64 *)slot != T->origGetTemplate) { FailMsg(L"the Multi spawner was already changed by something else", slot); return; }
-    if (memcmp((void *)T->RegisterMetaData, T->proRegisterMetaData, 16) ||
-        memcmp((void *)T->HandleToPtr, T->proHandleToPtr, 16) ||
-        memcmp((void *)T->PtrToHandle, T->proPtrToHandle, 16) ||
-        memcmp((void *)T->Warn, T->proWarn, 16) ||
-        memcmp((void *)T->origGetTemplate, T->proGetTemplate, 16)) {
-        FailMsg(L"the program code it relies on is different from what it expects", 0);
-        return;
+    if (!sig_in_image((const void *)slot) || *(u64 *)slot != T->origGetTemplate) { FailMsg(L"the Multi spawner was already changed by something else", slot); return; }
+    /* the functions it calls or changes: the same code as in the builds it was made from */
+    for (u32 i = 0; i < SIG_NUM_CHECKS; i++) {
+        unsigned long long h = 0;
+        if (!sig_check(&g_sigChecks[i], (const unsigned char *)v[g_sigChecks[i].sym], &h)) {
+            Incompatible(L"the program code it relies on is different", g_sigChecks[i].what);
+            LogHex(L"  function at ", v[g_sigChecks[i].sym] + (i64)g_sigChecks[i].alt[0].off); LogHex(L", hash ", h); Log(L"\n");
+            return;
+        }
     }
 
     /* --- runtime state --------------------------------------------------- */
@@ -429,16 +534,22 @@ static void Apply(void)
     u64 t4 = (u64)c;   /* CSpawnerEntity ctor end */
     { static const u8 z[10] = {0xC7, 0x83, 0x4C, 0x01, 0x00, 0x00, 0, 0, 0, 0}; memcpy(c, z, 10); c += 10; }
     memcpy(c, tail, 6); c += 6;
+    c = (u8 *)(((u64)c + 15) & ~15ULL);
+    u64 t5 = (u64)c;   /* the registration: mov rcx, the changed stream ; mov rax, RegisterMetaData ; jmp rax */
+    { u64 a = (u64)g_stream; *c++ = 0x48; *c++ = 0xB9; memcpy(c, &a, 8); c += 8;
+      *c++ = 0x48; *c++ = 0xB8; memcpy(c, &T->RegisterMetaData, 8); c += 8; *c++ = 0xFF; *c++ = 0xE0; }
     {
         u32 old;
         VirtualProtect(cave, 0x1000, PAGE_EXECUTE_READ, &old);
         FlushInstructionCache(GetCurrentProcess(), cave, 0x1000);
     }
 
-    u8 j1[11], j2[11], j3[8], j4[6];
+    u8 j1[11], j2[11], j3[8], j4[6], callReg[5];
     if (!MakeJmp(j1, T->ctorInplace, t1, 11) || !MakeJmp(j2, T->ctorNew, t2, 11) ||
         !MakeJmp(j3, T->ctorArray, t3, 8) || !MakeJmp(j4, T->spawnerCtorTail, t4, 6))
         goto far;
+    if (!Rel32(T->staticInit + 16, t5, &rel)) goto far;
+    callReg[0] = 0xE8; memcpy(callReg + 1, &rel, 4);
 
     /* --- apply: constructors and GetTemplate first, the meta data last --- */
     u64 fn = (u64)&MSO_GetTemplate;
@@ -452,19 +563,18 @@ static void Apply(void)
     }
 
     u32 nq = BuildStream(src);
-    u8 init[22];
-    init[0] = 0x48; init[1] = 0xB9; { u64 a = (u64)g_stream; memcpy(init + 2, &a, 8); }       /* mov rcx, stream */
-    init[10] = 0x48; init[11] = 0xB8; memcpy(init + 12, &T->RegisterMetaData, 8);               /* mov rax, RegisterMetaData */
-    init[20] = 0xFF; init[21] = 0xE0;                                                            /* jmp rax */
-    if (!Patch(T->staticInit, init, 22, PAGE_EXECUTE_READWRITE)) {
-        FailMsg(L"VirtualProtect on the program failed", T->staticInit);
+    /* the registration: lea rcx,[stream] stays, the call goes to the stub that registers the changed copy */
+    if (!Patch(T->staticInit + 11, callReg, 5, PAGE_EXECUTE_READWRITE)) {
+        FailMsg(L"VirtualProtect on the program failed", T->staticInit + 11);
         return;
     }
 
+    SetEnvironmentVariableW(var, L"1");
     Log(L"applied: ");
-    Log(T->exeName);
+    Log(exePath);
     LogHex(L"\n  meta data stream ", (u64)g_stream);
     Log(L" ("); wcatdec(g_log, 8192, nq); Log(L" qwords)");
+    LogHex(L"\n  its registration ", T->staticInit + 11); LogHex(L" -> ", t5);
     LogHex(L"\n  GetTemplate ", slot); LogHex(L" -> ", fn);
     LogHex(L"\n  constructor hooks at ", (u64)cave);
     Log(L"\n");

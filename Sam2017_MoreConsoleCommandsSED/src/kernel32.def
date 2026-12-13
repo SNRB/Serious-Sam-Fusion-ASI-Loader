@@ -2,6 +2,7 @@ LIBRARY kernel32.dll
 EXPORTS
 CloseHandle
 CreateFileW
+CreateThread
 DisableThreadLibraryCalls
 FlushInstructionCache
 GetCurrentProcess
@@ -14,6 +15,7 @@ GetProcAddress
 LoadLibraryW
 OutputDebugStringW
 SetEnvironmentVariableW
+Sleep
 VirtualAlloc
 VirtualFree
 VirtualProtect

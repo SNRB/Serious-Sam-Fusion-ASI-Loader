@@ -11,12 +11,10 @@ typedef signed long long   i64;
 typedef __WCHAR_TYPE__     wchar_t;   /* 16-bit on Windows targets (matches L"...") */
 
 /* ------------------------------------------------------------------------- */
-/* the supported executables: editor and game, builds of 7 June 2019 and     */
-/* 19 November 2026                                                          */
+/* what the plugin uses in the program: found in the running program (by     */
+/* the patterns of sigs.h and the program's type descriptions), any build    */
 /* ------------------------------------------------------------------------- */
 typedef struct Target {
-    const wchar_t *exeName;
-    u32 timeDateStamp, sizeOfImage;
     u64 RegisterMetaData;   /* RegisterMetaData(const INDEX64 *stream)                */
     u64 stream;             /* MultiSpawner.cpp meta data stream                      */
     u64 staticInit;         /* static initializer: RegisterMetaData(stream)           */
@@ -33,18 +31,24 @@ typedef struct Target {
     u64 PtrToHandle;        /* ULONG  PtrToHandle(void *p)                            */
     u64 Warn;               /* WarningF(const char *fmt, ...)                         */
     u64 WarnStr;            /* "Multi spawner uses template entity that is not ..."   */
-    u64 streamHash;         /* FNV-1a 64 of the original stream (253 qwords)          */
-    u8  staticInitBytes[21];
-    u8  proRegisterMetaData[16], proHandleToPtr[16], proPtrToHandle[16], proWarn[16],
-        proGetTemplate[16];
 } Target;
 
-/* layout of the original stream (identical in all four executables) */
-#define STREAM_QWORDS   253     /* including the terminating -1               */
-#define IDX_FORMAT      84      /* CMultiSpawnerProperties format (5)         */
-#define IDX_NMEMBERS    92      /* number of members (4)                      */
-#define IDX_INSERT      129     /* start of the ep_fRndBase member record     */
-#define IDX_BOOLREC     117     /* start of the ep_bRandomizeTemplateOrder record */
+/* the layout of the original stream: read in the running program (these defaults are the stream of the six known
+   builds - 253 qwords, the same in all of them - for the native test) */
+typedef struct Layout {
+    u32 streamQwords;       /* including the terminating -1               */
+    u32 idxFormat;          /* CMultiSpawnerProperties format (5)         */
+    u32 idxNMembers;        /* number of members (4)                      */
+    u32 idxInsert;          /* start of the ep_fRndBase member record     */
+    u32 idxBoolRec;         /* start of the ep_bRandomizeTemplateOrder record */
+} Layout;
+static Layout g_lay = { 253, 84, 92, 129, 117 };
+#define STREAM_QWORDS   g_lay.streamQwords
+#define IDX_FORMAT      g_lay.idxFormat
+#define IDX_NMEMBERS    g_lay.idxNMembers
+#define IDX_INSERT      g_lay.idxInsert
+#define IDX_BOOLREC     g_lay.idxBoolRec
+#define STREAM_QWORDS_MAX 4096  /* the longest stream it takes */
 #define NEW_FORMAT      6
 #define NEW_MEMBER_ID   6
 #define MEMBER_OFFSET   0x94

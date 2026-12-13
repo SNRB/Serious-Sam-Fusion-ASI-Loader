@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<HELP>
+<CVARS>
+<CVAR>
+<NAME>asi_ns_bSignatures</NAME>
+<SOURCE>Sam2017_MoreConsoleCommandsSED.asi</SOURCE>
+<BRIEF_COMMENT>CUSTOM: Include signature in your file?</BRIEF_COMMENT>
+<DETAIL_COMMENT>1 (default): the files you save get the editor's signature, as always. 0: they are saved without it. Not saved: every session starts at 1.</DETAIL_COMMENT>
+<SAVED>false</SAVED>
+<METACONST>false</METACONST>
+<TYPE>BOOL</TYPE>
+<FUNCTION>false</FUNCTION>
+</CVAR>
+</CVARS>
+</HELP>
