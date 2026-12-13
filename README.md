@@ -18,8 +18,11 @@ To uninstall plugins remove them from the folder, and to uninstall loader comple
 # Current plugins:
 
 ## More Console Commands
-Adds variety of console commands linked to cvars that are locked/read-only by default:
+Adds 90+ console commands dedicated to changing CVARs normally invisible or read only for user, along with restoring metadate codenames button and new command dedicated to saving files signature-less.
 
+read in detail in-editor info by installing UpdatedMetahelp.gro!
+
+Most notable commands:
 ### Toggle metadata codenames (Ctrl+Shift+Alt+C)
 Key combination restored from Serious Sam 2 - displays internal metadata of all assets, allows editing past stuff normally not possible, such as assets without edit data.
 
@@ -28,44 +31,128 @@ Key combination restored from Serious Sam 2 - displays internal metadata of all 
 ### res_bSaveInTextFormat (0,1,2)
 Save assets in plain text format instead of binary, 1 skips certain formats, 2 saves every file, function stays on upon restarting editor and is saved to SeriousEditor.ini
 
-❗IMPORTANT: worlds saved with this option on break due to in-editor's wrecker system inconsistency, next update will patch this command❗
+### asi_ns_bSignatures (default - 1)
+Custom command: set to 0 to prevent editor from adding signatures to any saved or created files. Useful with res_bSaveInTextFormat and LoadUnsigned plugin to essentially make any files be editable like a plain text with your notepad, and they will fully work in-game.
+❗❗❗Signature-less files WILL NOT open in Fusion without LoadUnsigned plugin, don't upload files saved with it to workshop by accident❗❗❗
+
 ### scr_bUnsecureScripting
 
 <img width="599" alt="2026-11-18 20_56_53-Simulation" src="https://github.com/user-attachments/assets/816aa103-d720-4cde-b42c-4d0bd3ac66a6" />
-
-### prj_bUnlockAutoShotgunScope
-
-Re-enable scope for auto shotgun (requires world reload)
-
-<img width="663" alt="2026-11-18 20_58_02-Simulation" src="https://github.com/user-attachments/assets/00f9e395-e768-4bce-818e-a30b86cf8404" />
 
 ### prj_bAllowLevelChangeInEditor
 
 Completing level in editor will not quit the simulation and instead load the next level. Remains on upon restart and is saved to SeriousEditor.ini
 
+### ren_bFreezeVisibility
+
+Freeze currently rendered frame and let the player into freecam, useful for screenshots and verification rendered assets for optimization.
+
+
+https://github.com/user-attachments/assets/e9efe562-06a8-4159-881b-bf21f9ad44ac
+
+
+
 ### men_bMenuFrame
 
 Re-eneables SS3's original frame around menu
-
-### fxd_bShowDebug
-
-Effect information debug display
-
-<img width="533" alt="2026-11-18 21_00_45-Simulation" src="https://github.com/user-attachments/assets/fae804a0-2467-404d-9a7b-8357f65b590b" />
 
 ### fil_bReportFileOpen
 
 <img width="365" alt="2026-11-18 21_01_57-Simulation" src="https://github.com/user-attachments/assets/717f86df-ef6e-4911-ab80-553ff28afc40" />
 
-### md_bReportReadStats
+And many others:
 
-Remains on upon restart and is saved to SeriousEditor.ini
-
-<img width="373" alt="2026-11-18 21_03_07-Simulation" src="https://github.com/user-attachments/assets/8428e35f-3928-472a-9e19-285a19e5e662" />
-
-### hud_bShowGeometryInfo
-
-<img width="392" alt="2026-11-18 20_50_29-Simulation" src="https://github.com/user-attachments/assets/183ea930-6428-483a-99d1-76a013a36b1a" />
+| `hud_bShowGeometryInfo`             |
+| `prj_bUnlockAutoShotgunScope`       |
+| `fxd_bShowDebug`                    |
+| `md_bReportReadStats`               |
+| `vis_bDebugReclassifiedRenderables` |
+| `sim_bForceSubStepping`             |
+| `sim_fSubStepSize`                  |
+| `sim_fSyncRate`                     |
+| `sim_fJogForward`                   |
+| `prf_bRecordFPSData`                |
+| `prf_fDataSavingFrequency`          |
+| `hud_bShowCopyright`                |
+| `prj_bDisableInGameMenu`            |
+| `prj_bDisableConsole`               |
+| `prj_bFreezeInfiniteViewBug`        |
+| `prj_bFixInfiniteViewBug`           |
+| `inp_bDebugTouchHUD`                |
+| `prj_bDebugNotifications`           |
+| `crm_fReportCachingTime`            |
+| `crm_iPreviewTileBoxes`             |
+| `shb_bShowOccludees`                |
+| `shb_bFastSort`                     |
+| `men_fNetricsaOverlayGain`          |
+| `men_fNetricsaOverlaySpeed`         |
+| `inp_fCutSceneHoldToSkipDuration`   |
+| `inp_fFingerRadiusMM`               |
+| `sim_fStepMin`                      |
+| `sim_fStepMax`                      |
+| `sim_fRealTimeFactor`               |
+| `efx_bShowEV`                       |
+| `plr_bPrintPlayerKillStats`         |
+| `prj_dgmDecapitatorGripMode`        |
+| `tex_bForbidLoading`                |
+| `ren_bShowOccludees`                |
+| `ren_iLogRenderQueue`               |
+| `dbg_bShowReferences`               |
+| `md_bLoadTypesWithExtraMembers`     |
+| `md_iReportUnusedObjects`           |
+| `res_bDebugResourceLoadingWaits`    |
+| `fil_bPreferZips`                   |
+| `men_bDemoRecording`                |
+| `men_bMenuReflection`               |
+| `men_bShowWidgetRectangles`         |
+| `men_bShowGlowRectangles`           |
+| `men_bAttractMode`                  |
+| `men_fAttractDelay`                 |
+| `men_bTestLobby`                    |
+| `men_bTestLobbyClient`              |
+| `men_bTestLobbyPlayers`             |
+| `prj_iShowAllLevels`                |
+| `prj_bTopShooter`                   |
+| `ts_iAimingMode`                    |
+| `ts_b8DirectionAiming`              |
+| `ts_b8DirectionMoving`              |
+| `men_fMenuHyperbolaAsymptoteA`      |
+| `men_fMenuHyperbolaAsymptoteB`      |
+| `men_fMenuWobbleOffsetAmplitudeY`   |
+| `men_fMenuWobbleOffsetAmplitudeX`   |
+| `men_fMenuReflectionPlane`          |
+| `men_fMenuReflectionScale`          |
+| `men_fMenuNormPos`                  |
+| `men_fMenuScrollFrontOffset`        |
+| `men_fMenuWobbleAngleFrequencyX`    |
+| `cht_ctAddLives`                    |
+| `men_fMenuHyperbolaNorthOpening`    |
+| `prf_bShowProfiler`                 |
+| `md_bPrecaching`                    |
+| `fnt_fConsoleFontScale`             |
+| `spwn_bEnableAutoDespawn`           |
+| `cht_bUnlimitedTimeInPast`          |
+| `plr_fSpeedOverride`                |
+| `ren_bDebugRenderer`                |
+| `shb_iDumpBuffer`                   |
+| `shb_iBufferPreview`                |
+| `shb_pixPreviewSize`                |
+| `ren_bLogScreenshot`                |
+| `ren_bDumpFastLights`               |
+| `vis_iDumpScanBuffer`               |
+| `vis_iDumpMirrorSpans`              |
+| `men_fMenuScrollSpeedH`             |
+| `men_fMenuScrollSpeedV`             |
+| `men_fMenuScrollSpacingH`           |
+| `men_fMenuScrollSpacingV`           |
+| `men_fMenuScrollFadeout`            |
+| `men_fMenuWobbleOffsetFrequencyX`   |
+| `men_fMenuWobbleOffsetFrequencyY`   |
+| `men_fMenuWobbleOffsetFrequencyZ`   |
+| `men_fMenuWobbleAngleFrequencyY`    |
+| `men_fMenuWobbleAngleFrequencyZ`    |
+| `men_fMenuGradient`                 |
+| `pro_bIsMatch`                      |
 
 ## Cellshading
 Adds new shader of "Cellshading" into the shader list when creating material, reusing code of Standard shader.
@@ -85,6 +172,17 @@ https://github.com/user-attachments/assets/0126a841-073d-49d5-8a8b-9ac3cde729b9
 ## Load Unsigned
 Allows loading files with incorrect/missing signature, basically skipping usage of SeSigner, also allows loading world files saved with res_bSaveInTextFormat and may allow using SED's "finalize" option that removes Edit Data from files.
 
+Additionally, removes "Cannot unshare licensed resources" error when unsharing in-game assets.
+
+## Editor QOL Tools
+To be expanded - a collection of minor patches to SED's various editors.
+
+Currently features
+### Skeleton Editor
+- Setting parent for multiple selected bones now properly parents them all to that new bone, instead of just the first selected one.
+### UI
+- In File -> Preferences you can now change colors of any element of editor's UI, including normally uneditable window borders and buttons, you can create a proper dark theme with it. Plugin saves preferences changed there to it's own separate Sam2017_EditorToolsQOLpatches.prefs so it does not mess with normal user preferences and won't corrupt them in case of plugin being uninstalled.
+
 ## SS4 MultipathMarker
 Backport of Serious Sam 4's MultipathMarker entity - a variant of PathMarker that allows selecting multiple next path markers that puppet will randomly pick upon reaching the marker.
 
@@ -93,13 +191,6 @@ Defined as sub-class of original PathMarker entity, meaning it can be directly c
 Worlds with MultipathMarkers can be safely loaded in plugin-less game and editor, the marker simply gets removed.
 
 <img width="780" alt="2026-11-18 22_06_20-Serious Editor 2017 -  64-bit  -  SE2017_PC_dev  -  SeriousSam2017  -  Beta  - C" src="https://github.com/user-attachments/assets/84ad94de-2776-49bb-85b9-a380ab07fb65" />
-
-## Editor QOL Tools
-To be expanded - a collection of minor patches to SED's various editors.
-
-Currently has only 1 modification:
-### Skeleton Editor
-- Setting parent for multiple selected bones now properly parents them all to that new bone, instead of just the first selected one.
 
 ## Anim Button Rebind
 A tiny thing, rebinds playback button from spacebar to backspace because it's been getting on my nerves.
@@ -148,9 +239,11 @@ NetricsaMessagesSED is for preservation only, a now obsolete plugin that restore
 
 # Special thanks to:
 
-Nigmas for providing informations on Fusion's memory cvars to allow More Console Commands plugin to exist
+Nigmas for testing and providing majority of information and addresses to create MoreConsoleCommands and LoadUnsigned plugins, as well as sharing UpdatedMetahelp.gro
+
+Yurka and Cyborg for addresses of ren_bFreezeVisibility command.
 
 Andeiki, Shockwave and one more friend for testing the plugins on their games.
 
 # AI
-Yes, AI disassembled the exe and wrote plugins, because of course it did, stuff was firmly tested over weeks of use on different machines to confirm stability of this vibecode. Original readme files written by AI for each plugin has been left in the source code for help in research and reverse engineering of the code.
+Yes, AI disassembled the exe and wrote plugins, because in this space nobody else will, stuff was firmly tested over weeks of use on different machines to confirm stability of this code. Original readme files written by AI for each plugin has been left in the source code for help in research and reverse engineering of the code.
